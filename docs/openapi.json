@@ -1,0 +1,553 @@
+{
+  "components": {
+    "schemas": {
+      "CalendarOut": {
+        "description": "view=calendar: events grouped by Beijing calendar date.",
+        "properties": {
+          "dates": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/EventBrief"
+              },
+              "type": "array"
+            },
+            "title": "Dates",
+            "type": "object"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "view": {
+            "const": "calendar",
+            "default": "calendar",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "dates",
+          "total"
+        ],
+        "title": "CalendarOut",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorEnvelope": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "EventBrief": {
+        "description": "Compact event summary used inside calendar groups and the list view.",
+        "properties": {
+          "capacity_status": {
+            "title": "Capacity Status",
+            "type": "string"
+          },
+          "end_at": {
+            "title": "End At",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "industry_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Industry Tags",
+            "type": "array"
+          },
+          "start_at": {
+            "title": "Start At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "venue_name": {
+            "title": "Venue Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start_at",
+          "end_at",
+          "venue_name",
+          "event_type",
+          "capacity_status"
+        ],
+        "title": "EventBrief",
+        "type": "object"
+      },
+      "EventDetailOut": {
+        "description": "GET /api/site/events/{id}: 11 business fields of one event.",
+        "properties": {
+          "capacity_status": {
+            "title": "Capacity Status",
+            "type": "string"
+          },
+          "end_at": {
+            "title": "End At",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "industry_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Industry Tags",
+            "type": "array"
+          },
+          "mini_program_code_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mini Program Code Url"
+          },
+          "mini_program_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mini Program Link"
+          },
+          "signup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Note"
+          },
+          "start_at": {
+            "title": "Start At",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "venue_name": {
+            "title": "Venue Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start_at",
+          "end_at",
+          "venue_name",
+          "event_type",
+          "capacity_status"
+        ],
+        "title": "EventDetailOut",
+        "type": "object"
+      },
+      "EventType": {
+        "description": "Public event type. `closed_door` events never reach this read model.",
+        "enum": [
+          "public",
+          "member_only"
+        ],
+        "title": "EventType",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ListOut": {
+        "description": "view=list: one page of events ordered by start time.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventBrief"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "view": {
+            "const": "list",
+            "default": "list",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "ListOut",
+        "type": "object"
+      },
+      "PageMeta": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageMeta",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Public read API over site_event_view (website module).",
+    "title": "Site event calendar API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/site/events": {
+      "get": {
+        "description": "Filter by month / type / tag and group by date (calendar) or paginate (list).",
+        "operationId": "list_site_events",
+        "parameters": [
+          {
+            "description": "Tenant id",
+            "in": "query",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "description": "Tenant id",
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Space (site) id",
+            "in": "query",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "description": "Space (site) id",
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "YYYY-MM; default current month; current -6 .. +12",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "YYYY-MM; default current month; current -6 .. +12",
+              "title": "Month"
+            }
+          },
+          {
+            "description": "public / member_only, repeatable",
+            "in": "query",
+            "name": "event_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EventType"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "public / member_only, repeatable",
+              "title": "Event Type"
+            }
+          },
+          {
+            "description": "Exact industry tag",
+            "in": "query",
+            "name": "industry_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact industry tag",
+              "title": "Industry Tag"
+            }
+          },
+          {
+            "description": "calendar (default) or list",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "calendar",
+              "description": "calendar (default) or list",
+              "enum": [
+                "calendar",
+                "list"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number (list view)",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "1-based page number (list view)",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page size (list view), default 10, max 30",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Page size (list view), default 10, max 30",
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CalendarOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ListOut"
+                    }
+                  ],
+                  "title": "Response List Site Events"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid or out-of-window query parameter"
+          }
+        },
+        "summary": "Calendar or paged list of the site events of one month"
+      }
+    },
+    "/api/site/events/{event_pk}": {
+      "get": {
+        "description": "Return the 11 detail fields; unknown or soft-deleted rows are 404.",
+        "operationId": "get_site_event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_pk",
+            "required": true,
+            "schema": {
+              "title": "Event Pk",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unknown or closed-door event"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One site event by read-model id"
+      }
+    }
+  }
+}

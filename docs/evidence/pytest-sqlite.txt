@@ -1,0 +1,28 @@
+PS> python -m pytest -p no:cacheprovider --tb=no -rs -o addopts=
+============================= test session starts =============================
+platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0
+rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collected 65 items
+
+tests\test_calendar_view.py ......                                       [  9%]
+tests\test_event_detail.py ............                                  [ 27%]
+tests\test_list_view.py ...........                                      [ 44%]
+tests\test_migration.py ...                                              [ 49%]
+tests\test_month_window.py ....................                          [ 80%]
+tests\test_openapi.py ....                                               [ 86%]
+tests\test_service_rules.py ...                                          [ 90%]
+tests\test_time_format.py ......                                         [100%]
+
+============================== warnings summary ===============================
+..\.venv-fresh\Lib\site-packages\starlette\testclient.py:40
+  E:\AI接单\Clawhunt-5\delivery\work\3054\.venv-fresh\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 65 passed, 1 warning in 35.70s ========================
+
+EXIT=0
+

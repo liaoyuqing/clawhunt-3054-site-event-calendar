@@ -1,0 +1,149 @@
+"""Query layer over site_event_view: filters, month window, calendar grouping and pagination."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from sqlalchemy import String, and_, cast, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.models import CapacityStatus, EventType, SiteEventView
+from app.schemas import sort_key
+from app.timeutil import BEIJING, month_bounds
+
+# PostgreSQL renders jsonb as `["ai", "fintech"]`, SQLite renders it compactly as `["ai","fintech"]`.
+# Matching the quoted tag keeps `ai` from also matching `aiot`.
+
+
+@dataclass(frozen=True)
+class EventFilters:
+    org_id: uuid.UUID
+    site_id: uuid.UUID
+    month: str
+    event_types: tuple[EventType, ...] = ()
+    industry_tag: str | None = None
+
+
+def _event_types(values: list[str] | tuple[str, ...] | None) -> tuple[EventType, ...]:
+    """Normalise the repeated event_type parameter into an ordered tuple of enum members."""
+    if not values:
+        return ()
+    seen: list[EventType] = []
+    for raw in values:
+        member = EventType(raw)
+        if member not in seen:
+            seen.append(member)
+    return tuple(seen)
+
+
+def _tag_patterns(tag: str) -> list[str]:
+    """Portable exact-tag containment: look for the quoted tag inside the serialised JSON array."""
+    escaped = tag.replace('\\', '\\\\').replace('"', '\\"').replace('%', '\\%').replace('_', '\\_')
+    # Quoting the term keeps `ai` from matching `aiot`; the comma after the closing quote keeps
+    # the match an exact element whenever the array holds more than one tag.
+    return ['["' + escaped + '"%', '%"' + escaped + '",%']
+
+
+def capacity_status_of(event: SiteEventView, now: datetime | None = None) -> CapacityStatus:
+    """Live capacity state: an event whose end time has passed is always `ended`."""
+    moment = now or datetime.now(tz=BEIJING)
+    end_at = event.end_at
+    if end_at.tzinfo is None:
+        end_at = end_at.replace(tzinfo=BEIJING)
+    if end_at <= moment:
+        return CapacityStatus.ended
+    return event.capacity_status
+
+
+def _stmt(filters: EventFilters):
+    year, month_no = (int(p) for p in filters.month.split("-"))
+    month_start, month_end = month_bounds(year, month_no)
+    stmt = select(SiteEventView).where(
+        SiteEventView.deleted_at.is_(None),
+        SiteEventView.org_id == filters.org_id,
+        SiteEventView.site_id == filters.site_id,
+        SiteEventView.start_at >= month_start,
+        SiteEventView.start_at < month_end,
+    )
+    if filters.event_types:
+        stmt = stmt.where(SiteEventView.event_type.in_(list(filters.event_types)))
+    if filters.industry_tag:
+        tag_text = func.lower(cast(SiteEventView.industry_tags, String))
+        stmt = stmt.where(or_(*[tag_text.like(pattern) for pattern in _tag_patterns(filters.industry_tag.lower())]))
+    return stmt
+
+
+def _filters(org_id, site_id, month, event_types, industry_tag) -> EventFilters:
+    return EventFilters(
+        org_id=org_id,
+        site_id=site_id,
+        month=month,
+        event_types=_event_types(event_types),
+        industry_tag=(industry_tag or "").strip().lower() or None,
+    )
+
+
+def query_events(
+    session: Session,
+    *,
+    org_id: uuid.UUID,
+    site_id: uuid.UUID,
+    month: str,
+    event_types: list[str] | tuple[str, ...] | None = None,
+    industry_tag: str | None = None,
+    page: int = 1,
+    page_size: int = 10,
+    now: datetime | None = None,
+) -> tuple[list[SiteEventView], int]:
+    """Return (rows of the requested page, total row count). Rows are start-time ascending."""
+    base = _stmt(_filters(org_id, site_id, month, event_types, industry_tag))
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
+    rows = session.scalars(
+        base.order_by(SiteEventView.start_at.asc(), SiteEventView.id.asc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return list(rows), int(total)
+
+
+def query_all(
+    session: Session,
+    *,
+    org_id: uuid.UUID,
+    site_id: uuid.UUID,
+    month: str,
+    event_types: list[str] | tuple[str, ...] | None = None,
+    industry_tag: str | None = None,
+) -> list[SiteEventView]:
+    """Every matching row of the month, start-time ascending (calendar view)."""
+    base = _stmt(_filters(org_id, site_id, month, event_types, industry_tag))
+    return list(session.scalars(base.order_by(SiteEventView.start_at.asc(), SiteEventView.id.asc())).all())
+
+
+def group_by_date(rows: list[SiteEventView]) -> dict[str, list[SiteEventView]]:
+    """Group events by their Beijing calendar date; every group keeps start-time order."""
+    groups: dict[str, list[SiteEventView]] = {}
+    for row in rows:
+        start = row.start_at if row.start_at.tzinfo else row.start_at.replace(tzinfo=BEIJING)
+        key = start.astimezone(BEIJING).date().isoformat()
+        groups.setdefault(key, []).append(row)
+    for key in groups:
+        groups[key].sort(key=sort_key)
+    return dict(sorted(groups.items()))
+
+
+def get_event(session: Session, event_pk: str) -> SiteEventView | None:
+    """Fetch one live read-model row; malformed ids behave like a missing row."""
+    try:
+        pk = uuid.UUID(event_pk)
+    except (ValueError, AttributeError, TypeError):
+        return None
+    stmt = select(SiteEventView).where(SiteEventView.id == pk, SiteEventView.deleted_at.is_(None))
+    return session.scalar(stmt)
+
+
+def default_month(today: date) -> str:
+    """Current month in Beijing time as YYYY-MM."""
+    return f"{today.year:04d}-{today.month:02d}"

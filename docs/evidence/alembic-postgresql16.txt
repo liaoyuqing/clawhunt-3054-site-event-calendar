@@ -1,0 +1,7 @@
+PS> python -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 20261210_0001, Create the site_event_view read model.
+
+EXIT=0
+

@@ -1,0 +1,79 @@
+"""OpenAPI contract: paths, parameters and documented response models."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from app.main import app
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _schema() -> dict:
+    return app.openapi()
+
+
+def test_paths_are_documented():
+    paths = _schema()["paths"]
+    assert "/api/site/events" in paths
+    assert "/api/site/events/{event_pk}" in paths
+    assert list(paths["/api/site/events"]) == ["get"]
+
+
+def test_list_operation_parameters():
+    operation = _schema()["paths"]["/api/site/events"]["get"]
+    assert operation["operationId"] == "list_site_events"
+    names = [p["name"] for p in operation["parameters"]]
+    assert names == [
+        "org_id",
+        "site_id",
+        "month",
+        "event_type",
+        "industry_tag",
+        "view",
+        "page",
+        "page_size",
+    ]
+    required = {p["name"] for p in operation["parameters"] if p.get("required")}
+    assert required == {"org_id", "site_id"}
+    by_name = {p["name"]: p for p in operation["parameters"]}
+    event_type_schema = by_name["event_type"]["schema"]["anyOf"][0]
+    assert event_type_schema["type"] == "array"
+    assert event_type_schema["items"]["$ref"].endswith("/EventType")
+    assert by_name["view"]["schema"]["enum"] == ["calendar", "list"]
+    assert by_name["view"]["schema"]["default"] == "calendar"
+    assert by_name["page_size"]["schema"]["default"] == 10
+    assert by_name["month"]["schema"]["anyOf"][0]["type"] == "string"
+    assert "422" in operation["responses"]
+
+
+def test_detail_operation_and_404():
+    operation = _schema()["paths"]["/api/site/events/{event_pk}"]["get"]
+    assert operation["operationId"] == "get_site_event"
+    assert [p["name"] for p in operation["parameters"]] == ["event_pk"]
+    assert "404" in operation["responses"]
+    props = _schema()["components"]["schemas"]["EventDetailOut"]["properties"]
+    assert list(props) == [
+        "id",
+        "title",
+        "start_at",
+        "end_at",
+        "venue_name",
+        "event_type",
+        "summary",
+        "industry_tags",
+        "capacity_status",
+        "signup_note",
+        "mini_program_code_url",
+        "mini_program_link",
+    ]
+
+
+def test_openapi_json_file_matches_app():
+    """The committed docs/openapi.json is the live schema (regenerate with scripts/export_openapi.py)."""
+    committed = json.loads((REPO_ROOT / "docs" / "openapi.json").read_text(encoding="utf-8"))
+    live = _schema()
+    assert committed["paths"].keys() == live["paths"].keys()
+    assert committed["components"]["schemas"]["EventDetailOut"] == live["components"]["schemas"]["EventDetailOut"]
+    assert json.dumps(committed, sort_keys=True) == json.dumps(live, sort_keys=True)
