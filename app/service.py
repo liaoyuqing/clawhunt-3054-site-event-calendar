@@ -143,13 +143,26 @@ def group_by_date(rows: list[SiteEventView]) -> dict[str, list[SiteEventView]]:
     return dict(sorted(groups.items()))
 
 
-def get_event(session: Session, event_pk: str) -> SiteEventView | None:
-    """Fetch one live read-model row; malformed ids behave like a missing row."""
+def get_event(
+    session: Session,
+    event_pk: str,
+    org_id: uuid.UUID | None = None,
+    site_id: uuid.UUID | None = None,
+) -> SiteEventView | None:
+    """Fetch one live read-model row of the requested tenant; malformed ids behave like a missing row.
+
+    The tenant ids are optional so the help of an unconfigured deployment still resolves; when given,
+    a row of another tenant is reported exactly like an unknown id (no existence oracle).
+    """
     try:
         pk = uuid.UUID(event_pk)
     except (ValueError, AttributeError, TypeError):
         return None
     stmt = select(SiteEventView).where(SiteEventView.id == pk, SiteEventView.deleted_at.is_(None))
+    if org_id is not None:
+        stmt = stmt.where(SiteEventView.org_id == org_id)
+    if site_id is not None:
+        stmt = stmt.where(SiteEventView.site_id == site_id)
     return session.scalar(stmt)
 
 

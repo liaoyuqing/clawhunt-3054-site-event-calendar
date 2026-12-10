@@ -85,9 +85,9 @@ def test_half_a_tenant_pair_is_422(client, seed):
     assert only_site.json()["error"]["code"] == "invalid_parameter"
 
 
-def test_detail_is_not_scoped_by_query_parameters(client):
-    """The detail route has no tenant parameters at all, so it cannot be pointed at another tenant."""
+def test_detail_tenant_parameters_are_optional(client):
+    """The detail route accepts the same optional pair, but omitting it still uses the configured tenant."""
     from app.main import app
 
     params = app.openapi()["paths"]["/api/site/events/{event_pk}"]["get"]["parameters"]
-    assert [p["name"] for p in params] == ["event_pk"]
+    assert [(p["name"], p["required"]) for p in params] == [("event_pk", True), ("org_id", False), ("site_id", False)]

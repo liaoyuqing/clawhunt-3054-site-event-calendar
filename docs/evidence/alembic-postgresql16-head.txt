@@ -1,4 +1,4 @@
-﻿PS> python -m alembic current
+PS> python -m alembic current
 20261210_0001 (head)
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.

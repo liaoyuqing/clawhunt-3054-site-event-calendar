@@ -5,7 +5,7 @@
 - `GET /api/site/events`：按 `month`（默认当月，允许当月 −6 ~ +12）、`event_type`（可多选 `public` / `member_only`，重复参数或逗号分隔均可）、
   `industry_tag` 过滤；`view=calendar`（默认）按日期分组，`view=list` 分页。闭门会（`closed_door`）可落库，
   但站内一律不暴露：不在日历与列表中，详情返回 `404`，也不能作为 `event_type` 取值（`422`）。
-- `GET /api/site/events/{id}`：单个活动详情（11 类业务字段 + 小程序链接）。
+- `GET /api/site/events/{id}`：单个活动详情（11 类业务字段 + 小程序链接）；`{id}` 是读模型主键，可选 `org_id`/`site_id` 做租户对照。
 
 技术栈：Python 3.11+ / FastAPI 0.115 / SQLAlchemy 2.0 / Alembic 1.14 / psycopg 3；SQLite 可直接跑（演示与单测默认档），
 PostgreSQL 16 实测档见下文。
@@ -64,9 +64,9 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）：92 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
+# SQLite 档（默认，无外部依赖）：98 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
-# 实测 86 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
+# 实测 92 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -93,7 +93,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；
   日历视图不分页，返回整月。
-- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法一律 `404`。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；`closed_door` 是闭门会，读模型与 PostgreSQL 原生枚举都接受它落库，但查询层对 `calendar` / `list` 一律追加 `event_type IN ('public','member_only')`，详情对 `closed_door` 行返回与「id 不存在」完全一致的 `404`，`event_type=closed_door` 作为查询参数是 `422`（`tests/test_closed_door_404.py` 五条用例从存储、列表、详情、参数四个面钉住）。
+- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法 / 非本租户一律 `404`。详情同样接受可选 `org_id`/`site_id`：不带时按 `SITE_ORG_ID`/`SITE_SITE_ID` 过滤，带了但属于别的租户返回与「不存在」逐字节相同的 `404`（不泄露存在性），只带一个参数返回 `422`；部署未配置租户且请求未带参数时不做租户过滤（`tests/test_detail_tenant_scope.py` 五条用例）。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；`closed_door` 是闭门会，读模型与 PostgreSQL 原生枚举都接受它落库，但查询层对 `calendar` / `list` 一律追加 `event_type IN ('public','member_only')`，详情对 `closed_door` 行返回与「id 不存在」完全一致的 `404`，`event_type=closed_door` 作为查询参数是 `422`（`tests/test_closed_door_404.py` 五条用例从存储、列表、详情、参数四个面钉住）。
 - `capacity_status`：`end_at` 已过的活动一律返回 `ended`（不信任同步列的旧值）。
 - 所有时间字段为带偏移的 ISO 8601，固定 `+08:00`。
 - 错误信封统一为 `{"error": {"code": ..., "message": ...}}`。

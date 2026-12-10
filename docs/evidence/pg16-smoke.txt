@@ -1,26 +1,19 @@
-﻿PS> python scripts/pg_smoke.py
-python.exe : INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
- 
-INFO  [alembic.runtime.migration] Will assume transactional DDL.
-INFO  [alembic.runtime.migration] Running upgrade  -> 20261210_0001, Create the site_event_view read model.
-INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-INFO  [alembic.runtime.migration] Will assume transactional DDL.
-INFO  [alembic.runtime.migration] Running downgrade 20261210_0001 -> , Create the site_event_view read model.
+PS> python scripts/pg_smoke.py
 server version: 16.2
 pgvector: ['plpgsql']
 alembic head: ['20261210_0001']
-tables: ['alembic_version', 'site_event_view']
+tables: ['site_event_view', 'alembic_version']
 enum types: ['site_event_capacity', 'site_event_type']
 calendar: 200 4 ['2026-12-08', '2026-12-09']
 calendar order: ['09:00', '14:00', '19:00']
 detail: 200 2026-12-08T09:00:00+08:00 2026-12-08T10:00:00+08:00 12 ended
 detail 404: 404
 event_type repeated: 200 4 ['member_only', 'public']
-event_type single: 200 ['evt-d']
+event_type single: 200 ['会员专场']
 event_type comma: 200 4 ['member_only', 'public']
 event_type space: 422 invalid_parameter
 event_type comma unknown: 422 invalid_parameter
-industry_tag ai: 200 3 ['evt-b', 'evt-a', 'evt-c']
+industry_tag ai: 200 3 ['方向二', '方向一', '方向三']
 industry_tag aiot: 200 1 ['aiot']
 half tenant pair: 422 invalid_parameter
 month out of window: 422 {'error': {'code': 'month_out_of_range', 'message': 'month must be within the current month -6 to +12'}}
@@ -28,11 +21,19 @@ page_size 31: 422 {'error': {'code': 'page_size_out_of_range', 'message': 'page_
 closed_door detail: 404 event_not_found
 closed_door listed: False total: 4
 closed_door query param: 422 invalid_parameter
+detail foreign tenant: 404 event_not_found same body: True
 old before: CapacityStatus.open
 ended override: ended
 after downgrade: site_event_view tables = 0 enum types = 0
 alembic rows left: 0
 schema dropped: 0
 PG16 SMOKE: OK
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 20261210_0001, Create the site_event_view read model.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 20261210_0001 -> , Create the site_event_view read model.
+
 EXIT=0
 

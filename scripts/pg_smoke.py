@@ -131,6 +131,9 @@ def main() -> int:
         print("closed_door listed:", closed_id in [i["id"] for i in listed_all["items"]], "total:", listed_all["page"]["total"])
         closed_param = client.get("/api/site/events", params={**params, "event_type": "closed_door"})
         print("closed_door query param:", closed_param.status_code, closed_param.json()["error"]["code"])
+        foreign = client.get(f"/api/site/events/{closed_id}", params={"org_id": str(uuid.uuid4()), "site_id": str(uuid.uuid4())})
+        print("detail foreign tenant:", foreign.status_code, foreign.json()["error"]["code"],
+              "same body:", foreign.content == closed_detail.content)
         with factory() as session:
             old = session.query(SiteEventView).first()
             print("old before:", old.capacity_status)

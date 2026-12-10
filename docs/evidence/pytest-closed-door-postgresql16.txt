@@ -1,4 +1,4 @@
-﻿PS> python -m pytest -p no:cacheprovider -v tests/test_closed_door_404.py
+PS> python -m pytest -p no:cacheprovider -v tests/test_closed_door_404.py
 ============================= test session starts =============================
 platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0
 rootdir: <repo>
@@ -14,7 +14,7 @@ tests\test_closed_door_404.py .....                                      [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 5 passed, 1 warning in 0.24s =========================
+======================== 5 passed, 1 warning in 0.40s =========================
 
 EXIT=0
 

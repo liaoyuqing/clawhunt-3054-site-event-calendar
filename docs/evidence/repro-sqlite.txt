@@ -1,4 +1,4 @@
-﻿PS> python repro.py
+PS> python repro.py
 4 items
 REPRO_OK
 

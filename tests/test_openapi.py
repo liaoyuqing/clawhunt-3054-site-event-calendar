@@ -56,8 +56,10 @@ def test_list_operation_parameters():
 def test_detail_operation_and_404():
     operation = _schema()["paths"]["/api/site/events/{event_pk}"]["get"]
     assert operation["operationId"] == "get_site_event"
-    assert [p["name"] for p in operation["parameters"]] == ["event_pk"]
-    assert "404" in operation["responses"]
+    params = operation["parameters"]
+    assert [p["name"] for p in params] == ["event_pk", "org_id", "site_id"]
+    assert all(p["required"] is False for p in params[1:])
+    assert {"404", "422"} <= set(operation["responses"])
     props = _schema()["components"]["schemas"]["EventDetailOut"]["properties"]
     assert list(props) == [
         "id",

@@ -213,19 +213,6 @@
         "title": "EventDetailOut",
         "type": "object"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
-          }
-        },
-        "title": "HTTPValidationError",
-        "type": "object"
-      },
       "ListOut": {
         "description": "view=list: one page of events ordered by start time.",
         "properties": {
@@ -284,39 +271,6 @@
           "total_pages"
         ],
         "title": "PageMeta",
-        "type": "object"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
-            "type": "string"
-          },
-          "type": {
-            "title": "Error Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError",
         "type": "object"
       }
     }
@@ -516,7 +470,7 @@
     },
     "/api/site/events/{event_pk}": {
       "get": {
-        "description": "Return the 11 detail fields; unknown or soft-deleted rows are 404.",
+        "description": "Return the 11 detail fields; unknown, foreign or closed-door rows all answer the same 404.",
         "operationId": "get_site_event",
         "parameters": [
           {
@@ -526,6 +480,44 @@
             "schema": {
               "title": "Event Pk",
               "type": "string"
+            }
+          },
+          {
+            "description": "Optional; must match SITE_ORG_ID when both are set",
+            "in": "query",
+            "name": "org_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional; must match SITE_ORG_ID when both are set",
+              "title": "Org Id"
+            }
+          },
+          {
+            "description": "Optional; must match SITE_SITE_ID when both are set",
+            "in": "query",
+            "name": "site_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional; must match SITE_SITE_ID when both are set",
+              "title": "Site Id"
             }
           }
         ],
@@ -548,17 +540,17 @@
                 }
               }
             },
-            "description": "Unknown or closed-door event"
+            "description": "Unknown, closed-door or other-tenant event"
           },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Invalid tenant pair or no tenant configured"
           }
         },
         "summary": "One site event by read-model id"

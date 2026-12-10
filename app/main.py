@@ -105,6 +105,9 @@ def resolve_tenant(
     - neither id configured nor sent  -> 422 tenant_required (deployment misconfiguration)
     - sent but different from config  -> 403 tenant_mismatch (no cross-tenant enumeration)
     - anything else                   -> the configured / requested pair, used for exact filtering
+
+    The detail endpoint resolves through `detail_tenant` instead: there a mismatching pair is a 404,
+    because a 403 would confirm that the id exists in another tenant.
     """
     org_raw, site_raw = configured if configured is not None else config.configured_tenant()
     # Half a tenant is not a tenant: the pair is only meaningful together, and guessing the other
@@ -143,6 +146,39 @@ def resolve_tenant(
             detail={"code": "tenant_required", "message": "tenant is not configured; set SITE_ORG_ID / SITE_SITE_ID"},
         )
     return org, site
+
+
+def resolve_tenant_optional(
+    request_org: uuid.UUID | None,
+    request_site: uuid.UUID | None,
+    configured: tuple[str | None, str | None] | None = None,
+) -> tuple[uuid.UUID, uuid.UUID] | None:
+    """Like `resolve_tenant` but `None` (no tenant filter) instead of 422 when nothing is named at all."""
+    try:
+        return resolve_tenant(request_org, request_site, configured)
+    except HTTPException as exc:
+        if exc.status_code == 422 and exc.detail["code"] == "tenant_required":
+            return None
+        raise
+
+
+def detail_tenant(
+    request_org: uuid.UUID | None,
+    request_site: uuid.UUID | None,
+    configured: tuple[str | None, str | None] | None = None,
+) -> tuple[uuid.UUID, uuid.UUID] | None:
+    """Tenant filter for the detail endpoint: same 422 rules as the list, mismatch becomes a 404.
+
+    Returns `None` only when the deployment has no tenant configured and the request carries none,
+    in which case the row is looked up without a tenant filter.
+    """
+    try:
+        return resolve_tenant_optional(request_org, request_site, configured)
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        # Same body as "this id does not exist": never let a probe learn that the row lives elsewhere.
+        raise HTTPException(status_code=404, detail={"code": "event_not_found", "message": "event not found"})
 
 
 def capacity_status_of(event: SiteEventView) -> str:
@@ -266,11 +302,21 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         response_model=EventDetailOut,
         operation_id="get_site_event",
         summary="One site event by read-model id",
-        responses={404: {"model": ErrorEnvelope, "description": "Unknown or closed-door event"}},
+        responses={
+            404: {"model": ErrorEnvelope, "description": "Unknown, closed-door or other-tenant event"},
+            422: {"model": ErrorEnvelope, "description": "Invalid tenant pair or no tenant configured"},
+        },
     )
-    def get_site_event(session: Annotated[Session, Depends(get_session)], event_pk: str) -> EventDetailOut:
-        """Return the 11 detail fields; unknown or soft-deleted rows are 404."""
-        row = service.get_event(session, event_pk)
+    def get_site_event(
+        request: Request,
+        session: Annotated[Session, Depends(get_session)],
+        event_pk: str,
+        org_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_ORG_ID when both are set")] = None,
+        site_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_SITE_ID when both are set")] = None,
+    ) -> EventDetailOut:
+        """Return the 11 detail fields; unknown, foreign or closed-door rows all answer the same 404."""
+        tenant = detail_tenant(org_id, site_id, getattr(request.app.state, "tenant", None))
+        row = service.get_event(session, event_pk, *(tenant or (None, None)))
         # A stored closed-door row is not addressable on the site: same 404 body as a missing id,
         # so the endpoint never reveals that the row exists.
         if row is None or row.event_type is EventType.closed_door:
