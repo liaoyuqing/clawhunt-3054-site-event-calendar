@@ -26,6 +26,7 @@ from app.schemas import (
     EventDetailOut,
     ListOut,
     PageMeta,
+    QueryEventType,
     month_offset,
     mini_program_link_for,
 )
@@ -176,7 +177,7 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         org_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_ORG_ID when both are set")] = None,
         site_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_SITE_ID when both are set")] = None,
         month: Annotated[str | None, Query(description="YYYY-MM; default current month; current -6 .. +12")] = None,
-        event_type: Annotated[list[EventType] | None, Query(description="public / member_only, repeatable")] = None,
+        event_type: Annotated[list[QueryEventType] | None, Query(description="public / member_only, repeatable")] = None,
         industry_tag: Annotated[str | None, Query(max_length=32, description="Exact industry tag")] = None,
         view: Annotated[Literal["calendar", "list"], Query(description="calendar (default) or list")] = "calendar",
         page: Annotated[int, Query(ge=1, description="1-based page number (list view)")] = 1,
@@ -237,7 +238,9 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
     def get_site_event(session: Annotated[Session, Depends(get_session)], event_pk: str) -> EventDetailOut:
         """Return the 11 detail fields; unknown or soft-deleted rows are 404."""
         row = service.get_event(session, event_pk)
-        if row is None:
+        # A stored closed-door row is not addressable on the site: same 404 body as a missing id,
+        # so the endpoint never reveals that the row exists.
+        if row is None or row.event_type is EventType.closed_door:
             return _error(404, "event_not_found", "event not found")
         return EventDetailOut(
             id=str(row.id),

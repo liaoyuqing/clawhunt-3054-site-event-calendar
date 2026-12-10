@@ -1,4 +1,7 @@
-"""GET /api/site/events/{id}: 11 fields, ended capacity status, 404 for unknown/closed-door ids."""
+"""GET /api/site/events/{id}: 11 fields, ended capacity status, 404 for unknown/closed-door ids.
+
+Closed-door behaviour (stored, but 404 on the site) is covered in tests/test_closed_door_404.py.
+"""
 
 from __future__ import annotations
 
@@ -119,28 +122,25 @@ def test_soft_deleted_event_id_returns_404(client, seed):
     assert client.get(f"/api/site/events/{row.id}").status_code == 404
 
 
-def test_closed_door_event_id_returns_404_and_cannot_be_stored(client, db):
-    """Closed-door events never enter site_event_view, so their id is always 404."""
-    closed_door_id = uuid.uuid4()
-    assert client.get(f"/api/site/events/{closed_door_id}").status_code == 404
-    # Bypass the ORM on purpose: the database itself must refuse the value.
-    with pytest.raises(DBAPIError):
-        db.execute(
-            text(
-                "INSERT INTO site_event_view (id, org_id, site_id, created_at, updated_at, event_id, "
-                "title, start_at, end_at, venue_label, event_type, industry_tags, capacity_status, synced_at) "
-                "VALUES (:id, :org, :org, :now, :now, 'evt-closed', '闭门会', :now, :now, '"
-                "'临江厅', 'closed_door', '[]', 'open', :now)"
-            ),
-            {
-                "id": uuid.uuid4().hex,
-                "org": uuid.uuid4().hex,
-                "now": datetime.now(tz=BEIJING),
-            },
-        )
-    db.rollback()
-
-
 def test_member_only_event_detail(client, seed):
     row = seed(day=6, event_type=EventType.member_only)
     assert client.get(f"/api/site/events/{row.id}").json()["event_type"] == "member_only"
+
+
+def test_finished_event_is_ended_in_calendar_list_and_detail(client, seed):
+    """AC13: one finished event, three surfaces - calendar brief, list item and detail all say ended."""
+    now = datetime.now(tz=BEIJING)
+    row = seed(
+        day=7,
+        capacity_status=CapacityStatus.open,  # the synced column is stale on purpose
+        start_at_override=now - timedelta(hours=6),
+        end_at_override=now - timedelta(hours=1),
+    )
+    calendar = client.get("/api/site/events", params={"view": "calendar"}).json()
+    listed = client.get("/api/site/events", params={"view": "list"}).json()
+    detail = client.get(f"/api/site/events/{row.id}").json()
+    in_calendar = [i for group in calendar["dates"].values() for i in group if i["id"] == str(row.id)]
+    in_list = [i for i in listed["items"] if i["id"] == str(row.id)]
+    assert [i["capacity_status"] for i in in_calendar] == ["ended"]
+    assert [i["capacity_status"] for i in in_list] == ["ended"]
+    assert detail["capacity_status"] == "ended"

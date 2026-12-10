@@ -14,6 +14,9 @@ event_type comma: 422 invalid_parameter
 event_type space: 422 invalid_parameter
 month out of window: 422 {'error': {'code': 'month_out_of_range', 'message': 'month must be within the current month -6 to +12'}}
 page_size 31: 422 {'error': {'code': 'page_size_out_of_range', 'message': 'page_size must be between 1 and 30'}}
+closed_door detail: 404 event_not_found
+closed_door listed: False total: 4
+closed_door query param: 422 invalid_parameter
 old before: CapacityStatus.open
 ended override: ended
 after downgrade: site_event_view tables = 0 enum types = 0

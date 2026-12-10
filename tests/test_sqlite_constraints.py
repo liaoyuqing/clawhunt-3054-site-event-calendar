@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.timeutil import BEIJING
 
-EVENT_TYPE_CHECK = "CHECK (event_type IN ('public', 'member_only'))"
+EVENT_TYPE_CHECK = "CHECK (event_type IN ('public', 'member_only', 'closed_door'))"
 CAPACITY_CHECK = "CHECK (capacity_status IN ('open', 'few_left', 'full', 'ended'))"
 
 
@@ -28,6 +28,12 @@ def _ddl(engine) -> str:
         return conn.execute(
             text("SELECT sql FROM sqlite_master WHERE type='table' AND name='site_event_view'")
         ).scalar_one()
+
+
+def _rows(engine) -> int:
+    """Rows currently stored in the read model (tests share one engine, so never assume 0)."""
+    with engine.connect() as conn:
+        return conn.execute(text("SELECT count(*) FROM site_event_view")).scalar()
 
 
 def _insert_raw(engine, event_type: str, capacity: str) -> None:
@@ -58,12 +64,21 @@ def test_ddl_contains_enum_check_constraints(engine):
     assert CAPACITY_CHECK in ddl
 
 
-def test_closed_door_event_type_is_rejected_by_the_database(engine):
-    """A closed-door type is not storable: the CHECK constraint raises IntegrityError."""
+def test_closed_door_event_type_is_storable(engine):
+    """closed_door is a legal stored value; hiding it from the site is the query layer's job."""
+    if engine.dialect.name != 'sqlite':
+        pytest.skip('SQLite-only constraint check')
+    before = _rows(engine)
+    _insert_raw(engine, 'closed_door', 'open')
+    assert _rows(engine) == before + 1
+
+
+def test_unknown_event_type_is_rejected_by_the_database(engine):
+    """The CHECK still rejects anything outside the three stored values."""
     if engine.dialect.name != 'sqlite':
         pytest.skip('SQLite-only constraint check')
     with pytest.raises(IntegrityError) as excinfo:
-        _insert_raw(engine, 'closed_door', 'open')
+        _insert_raw(engine, 'internal_board', 'open')
     assert 'site_event_type' in str(excinfo.value) or 'CHECK' in str(excinfo.value)
 
 
@@ -80,9 +95,9 @@ def test_valid_raw_row_is_accepted(engine):
     """Control case: a legal row passes, so the failures above are really the constraints."""
     if engine.dialect.name != 'sqlite':
         pytest.skip('SQLite-only constraint check')
+    before = _rows(engine)
     _insert_raw(engine, 'member_only', 'few_left')
-    with engine.connect() as conn:
-        assert conn.execute(text("SELECT count(*) FROM site_event_view")).scalar() == 1
+    assert _rows(engine) == before + 1
 
 
 def test_alembic_migration_adds_the_same_checks_on_sqlite(engine):
@@ -94,5 +109,5 @@ def test_alembic_migration_adds_the_same_checks_on_sqlite(engine):
     migration = (
         Path(__file__).resolve().parent.parent / "alembic" / "versions" / "20261210_0001_create_site_event_view.py"
     ).read_text(encoding="utf-8")
-    assert "sa.CheckConstraint(\"event_type IN ('public', 'member_only')\"" in migration
+    assert "sa.CheckConstraint(\"event_type IN ('public', 'member_only', 'closed_door')\"" in migration
     assert "capacity_status IN ('open', 'few_left', 'full', 'ended')" in migration

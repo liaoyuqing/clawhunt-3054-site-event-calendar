@@ -5,19 +5,19 @@ rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 84 items
+collected 86 items
 
-tests\test_calendar_view.py ......                                       [  7%]
-tests\test_closed_door_404.py ....                                       [ 11%]
+tests\test_calendar_view.py ......                                       [  6%]
+tests\test_closed_door_404.py .....                                      [ 12%]
 tests\test_event_detail.py ............                                  [ 26%]
-tests\test_event_type_param.py ....                                      [ 30%]
+tests\test_event_type_param.py ....                                      [ 31%]
 tests\test_list_view.py ...........                                      [ 44%]
 tests\test_migration.py ...                                              [ 47%]
-tests\test_month_window.py ....................                          [ 71%]
-tests\test_openapi.py ....                                               [ 76%]
+tests\test_month_window.py ....................                          [ 70%]
+tests\test_openapi.py ....                                               [ 75%]
 tests\test_service_rules.py ...                                          [ 79%]
-tests\test_sqlite_constraints.py sssss                                   [ 85%]
-tests\test_tenant_scope.py ......                                        [ 92%]
+tests\test_sqlite_constraints.py ssssss                                  [ 86%]
+tests\test_tenant_scope.py ......                                        [ 93%]
 tests\test_time_format.py ....s.                                         [100%]
 
 ============================== warnings summary ===============================
@@ -27,13 +27,14 @@ tests\test_time_format.py ....s.                                         [100%]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
-SKIPPED [1] tests\test_sqlite_constraints.py:55: SQLite-only DDL check; PostgreSQL uses native enum types
-SKIPPED [1] tests\test_sqlite_constraints.py:64: SQLite-only constraint check
-SKIPPED [1] tests\test_sqlite_constraints.py:73: SQLite-only constraint check
-SKIPPED [1] tests\test_sqlite_constraints.py:82: SQLite-only constraint check
-SKIPPED [1] tests\test_sqlite_constraints.py:91: SQLite-only migration check
+SKIPPED [1] tests\test_sqlite_constraints.py:61: SQLite-only DDL check; PostgreSQL uses native enum types
+SKIPPED [1] tests\test_sqlite_constraints.py:70: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:79: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:88: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:97: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:106: SQLite-only migration check
 SKIPPED [1] tests\test_time_format.py:79: PostgreSQL timestamptz always returns an aware datetime
-================== 78 passed, 6 skipped, 1 warning in 2.54s ===================
+================== 79 passed, 7 skipped, 1 warning in 3.43s ===================
 
 EXIT=0
 

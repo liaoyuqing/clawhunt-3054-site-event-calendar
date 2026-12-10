@@ -5,19 +5,19 @@ rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 84 items
+collected 86 items
 
-tests\test_calendar_view.py ......                                       [  7%]
-tests\test_closed_door_404.py ....                                       [ 11%]
+tests\test_calendar_view.py ......                                       [  6%]
+tests\test_closed_door_404.py .....                                      [ 12%]
 tests\test_event_detail.py ............                                  [ 26%]
-tests\test_event_type_param.py ....                                      [ 30%]
+tests\test_event_type_param.py ....                                      [ 31%]
 tests\test_list_view.py ...........                                      [ 44%]
 tests\test_migration.py ...                                              [ 47%]
-tests\test_month_window.py ....................                          [ 71%]
-tests\test_openapi.py ....                                               [ 76%]
+tests\test_month_window.py ....................                          [ 70%]
+tests\test_openapi.py ....                                               [ 75%]
 tests\test_service_rules.py ...                                          [ 79%]
-tests\test_sqlite_constraints.py .....                                   [ 85%]
-tests\test_tenant_scope.py ......                                        [ 92%]
+tests\test_sqlite_constraints.py ......                                  [ 86%]
+tests\test_tenant_scope.py ......                                        [ 93%]
 tests\test_time_format.py ...s..                                         [100%]
 
 ============================== warnings summary ===============================
@@ -28,7 +28,7 @@ tests\test_time_format.py ...s..                                         [100%]
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
 SKIPPED [1] tests\test_time_format.py:63: SQLite stores naive datetimes; see test_naive_stored_values_are_read_as_beijing
-================== 83 passed, 1 skipped, 1 warning in 2.52s ===================
+================== 85 passed, 1 skipped, 1 warning in 1.54s ===================
 
 EXIT=0
 

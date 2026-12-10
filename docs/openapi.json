@@ -213,15 +213,6 @@
         "title": "EventDetailOut",
         "type": "object"
       },
-      "EventType": {
-        "description": "Public event type. `closed_door` events never reach this read model.",
-        "enum": [
-          "public",
-          "member_only"
-        ],
-        "title": "EventType",
-        "type": "string"
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -294,6 +285,15 @@
         ],
         "title": "PageMeta",
         "type": "object"
+      },
+      "QueryEventType": {
+        "description": "`event_type` filter values: what the site shows, never `closed_door`.",
+        "enum": [
+          "public",
+          "member_only"
+        ],
+        "title": "QueryEventType",
+        "type": "string"
       },
       "ValidationError": {
         "properties": {
@@ -407,7 +407,7 @@
               "anyOf": [
                 {
                   "items": {
-                    "$ref": "#/components/schemas/EventType"
+                    "$ref": "#/components/schemas/QueryEventType"
                   },
                   "type": "array"
                 },

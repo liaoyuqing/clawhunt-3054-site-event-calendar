@@ -42,21 +42,25 @@ def test_upgrade_downgrade_roundtrip(tmp_path):
     engine.dispose()
 
 
-def test_migration_rejects_closed_door_at_database_level(tmp_path):
+def test_migration_accepts_the_three_event_types(tmp_path):
+    """The migrated table stores all three event types and still rejects anything else."""
     url = f"sqlite+pysqlite:///{(tmp_path / 'guard.db').as_posix()}"
     cfg = _config(url)
     command.upgrade(cfg, "head")
     engine = sa.create_engine(url)
+    insert = sa.text(
+        "INSERT INTO site_event_view (id, org_id, site_id, created_at, updated_at, event_id, "
+        "title, start_at, end_at, venue_label, event_type, industry_tags, capacity_status, synced_at) "
+        "VALUES (:id, 'o', 'o', :now, :now, :ev, 't', :now, :now, 'v', :et, '[]', 'open', :now)"
+    )
+    for index, event_type in enumerate(("public", "member_only", "closed_door")):
+        with engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4().hex, "now": "2032-03-01 10:00:00",
+                                  "ev": f"e{index}", "et": event_type})
     with engine.begin() as conn:
         with __import__("pytest").raises(DBAPIError):
-            conn.execute(
-                sa.text(
-                    "INSERT INTO site_event_view (id, org_id, site_id, created_at, updated_at, event_id, "
-                    "title, start_at, end_at, venue_label, event_type, industry_tags, capacity_status, synced_at) "
-                    "VALUES (:id, 'o', 'o', :now, :now, 'e', 't', :now, :now, 'v', 'closed_door', '[]', 'open', :now)"
-                ),
-                {"id": uuid.uuid4().hex, "now": "2032-03-01 10:00:00"},
-            )
+            conn.execute(insert, {"id": uuid.uuid4().hex, "now": "2032-03-01 10:00:00",
+                                  "ev": "e9", "et": "internal_board"})
     engine.dispose()
 
 

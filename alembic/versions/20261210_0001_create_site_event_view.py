@@ -13,7 +13,7 @@ down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-EVENT_TYPES = ("public", "member_only")
+EVENT_TYPES = ("public", "member_only", "closed_door")
 CAPACITY_STATES = ("open", "few_left", "full", "ended")
 
 
@@ -34,7 +34,15 @@ def upgrade() -> None:
         op.execute("CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) PRIMARY KEY)")
         for name, values in (("site_event_type", EVENT_TYPES), ("site_event_capacity", CAPACITY_STATES)):
             literals = ", ".join(f"'{v}'" for v in values)
-            op.execute(f"DO $$ BEGIN CREATE TYPE {name} AS ENUM ({literals}); EXCEPTION WHEN duplicate_object THEN NULL; END $$;")
+            existing = bind.execute(
+                sa.text("SELECT 1 FROM pg_type WHERE typname = :n"), {"n": name}
+            ).scalar()
+            if existing:
+                # A pre-existing type may predate an enum value; add the missing ones.
+                for value in values:
+                    bind.execute(sa.text(f"ALTER TYPE {name} ADD VALUE IF NOT EXISTS '{value}'"))
+            else:
+                bind.execute(sa.text(f"CREATE TYPE {name} AS ENUM ({literals})"))
 
     op.create_table(
         "site_event_view",
@@ -61,7 +69,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("org_id", "site_id", "event_id", name="uq_site_event_view_org_site_event"),
         # Same guarantee as the ORM's Enum(create_constraint=True): on SQLite (and any other
         # non-postgres dialect) the enum columns carry a table-level CHECK constraint.
-        sa.CheckConstraint("event_type IN ('public', 'member_only')", name="site_event_type"),
+        sa.CheckConstraint("event_type IN ('public', 'member_only', 'closed_door')", name="site_event_type"),
         sa.CheckConstraint(
             "capacity_status IN ('open', 'few_left', 'full', 'ended')", name="site_event_capacity"
         ),

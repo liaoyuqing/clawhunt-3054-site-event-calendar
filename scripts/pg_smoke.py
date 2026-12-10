@@ -66,6 +66,8 @@ def main() -> int:
         dict(event_id="evt-b", title="方向二", start=datetime(now.year, now.month, 8, 9, tzinfo=BEIJING), hours=1),
         dict(event_id="evt-c", title="方向三", start=datetime(now.year, now.month, 8, 19, tzinfo=BEIJING), hours=2), 
         dict(event_id="evt-d", title="会员专场", start=datetime(now.year, now.month, 9, 10, tzinfo=BEIJING), hours=2, type="member_only"),
+        # Stored but never exposed: it must stay out of calendar/list and answer 404 on detail.
+        dict(event_id="evt-x", title="闭门董事会", start=datetime(now.year, now.month, 8, 11, tzinfo=BEIJING), hours=1, type="closed_door"),
     ]
     with factory() as session:
         for item in rows:
@@ -104,6 +106,15 @@ def main() -> int:
         print("month out of window:", bad_month.status_code, bad_month.json())
         page31 = client.get("/api/site/events", params={**params, "view": "list", "page_size": 31})
         print("page_size 31:", page31.status_code, page31.json())
+        with factory() as session:
+            closed = session.query(SiteEventView).filter(SiteEventView.event_id == "evt-x").one()
+            closed_id = str(closed.id)
+        closed_detail = client.get(f"/api/site/events/{closed_id}")
+        listed_all = client.get("/api/site/events", params=[*params.items(), ("view", "list"), ("page_size", 30)]).json()
+        print("closed_door detail:", closed_detail.status_code, closed_detail.json()["error"]["code"])
+        print("closed_door listed:", closed_id in [i["id"] for i in listed_all["items"]], "total:", listed_all["page"]["total"])
+        closed_param = client.get("/api/site/events", params={**params, "event_type": "closed_door"})
+        print("closed_door query param:", closed_param.status_code, closed_param.json()["error"]["code"])
         with factory() as session:
             old = session.query(SiteEventView).first()
             print("old before:", old.capacity_status)
