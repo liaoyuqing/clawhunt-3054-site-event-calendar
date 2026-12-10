@@ -21,10 +21,19 @@ OUT = ROOT / "docs" / "evidence"
 PYTEST = ["-m", "pytest", "-p", "no:cacheprovider", "--tb=no", "-rs", "-o", "addopts="]
 
 
-def record(name: str, argv: list[str]) -> int:
-    """Run one command, print it and its combined output, and save both to docs/evidence."""
+PG_ENV = ("SITE_EVENT_DATABASE_URL", "SITE_EVENT_TEST_DATABASE_URL", "SITE_EVENT_TEST_SCHEMA")
+
+
+def record(name: str, argv: list[str], drop: tuple[str, ...] = ()) -> int:
+    """Run one command, print it and its combined output, and save both to docs/evidence.
+
+    `drop` removes variables from the child environment, so the SQLite profile is recorded in a
+    genuinely clean shell even when the caller exported a PostgreSQL URL.
+    """
     OUT.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
+    for key in drop:
+        env.pop(key, None)
     env.setdefault("PYTHONIOENCODING", "utf-8")
     proc = subprocess.run([sys.executable] + argv, cwd=ROOT, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", env=env)
@@ -38,7 +47,8 @@ def record(name: str, argv: list[str]) -> int:
 
 def main() -> int:
     codes = [
-        record("pytest-sqlite.txt", PYTEST),
+        # SQLite profile: no database URL at all, so the suite really is the sqlite one.
+        record("pytest-sqlite.txt", PYTEST, drop=PG_ENV),
         record("export-openapi.txt", ["scripts/export_openapi.py"]),
     ]
     if os.environ.get("SITE_EVENT_TEST_DATABASE_URL") and os.environ.get("SITE_EVENT_DATABASE_URL"):

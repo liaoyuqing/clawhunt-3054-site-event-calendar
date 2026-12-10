@@ -60,7 +60,7 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）
+# SQLite 档（默认，无外部依赖）：68 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）

@@ -23,7 +23,7 @@ tests\test_time_format.py ......                                         [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 69 passed, 1 warning in 39.49s ========================
+======================= 69 passed, 1 warning in 46.19s ========================
 
 EXIT=0
 
