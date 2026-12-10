@@ -1,0 +1,88 @@
+# 活动日历查询接口（site events API）
+
+对外只读接口，数据源是**读模型表** `site_event_view`（由活动同步服务写入，本仓库只读）：
+
+- `GET /api/site/events`：按 `month`（默认当月，允许当月 −6 ~ +12）、`event_type`（可多选 `public` / `member_only`）、
+  `industry_tag` 过滤；`view=calendar`（默认）按日期分组，`view=list` 分页。
+- `GET /api/site/events/{id}`：单个活动详情（11 类业务字段 + 小程序链接）。
+
+技术栈：Python 3.11+ / FastAPI 0.115 / SQLAlchemy 2.0 / Alembic 1.14 / psycopg 3；SQLite 可直接跑（演示与单测默认档），
+PostgreSQL 16 实测档见下文。
+
+## 目录
+
+```
+app/
+  config.py   环境变量读取（数据库 URL、小程序链接 base/path）
+  db.py       engine / session 工厂 / DeclarativeBase
+  models.py   site_event_view 读模型（20 列、2 个枚举、唯一约束与索引）
+  timeutil.py 北京时间（+08:00）工具：iso_beijing、month_bounds
+  schemas.py  响应模型、月份窗口常量、错误信封、mini_program_link 解析
+  service.py  查询层：过滤、日历分组、分页、capacity_status 覆盖、按 id 取行
+  main.py     FastAPI 应用工厂、两个路由、统一错误处理
+alembic/      迁移（upgrade 建表 + PG 原生枚举，downgrade 反向清理）
+tests/        pytest：月份窗口、日历视图、列表分页、详情、时间格式、服务规则、OpenAPI、迁移
+docs/openapi.json     导出的 OpenAPI 3.1 文档
+docs/evidence/*.txt   真实运行记录（命令 + 原始输出 + EXIT=）
+scripts/export_openapi.py 导出 openapi.json
+scripts/pg_smoke.py        PostgreSQL 16 端到端冒烟（迁移→造数→HTTP→降级）
+scripts/capture_evidence.py 重跑并重写 docs/evidence/
+```
+
+## 环境准备
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+不设 `SITE_EVENT_DATABASE_URL` 时默认落到仓库根目录的 `site_event.db`（SQLite），适合本地演示。
+生产/验收请设置：
+
+| 变量 | 说明 |
+| --- | --- |
+| `SITE_EVENT_DATABASE_URL` | 读模型库连接串（PostgreSQL：`postgresql+psycopg://…`） |
+| `MINI_PROGRAM_LINK_BASE` | 小程序链接 base；不设则详情 `mini_program_link` 为 `null` |
+| `MINI_PROGRAM_LINK_PATH` | 默认 `/pages/events/detail?event_id={event_id}` |
+| `SITE_EVENT_TEST_DATABASE_URL` | 仅测试用；设置后 pytest 在 PostgreSQL 上跑（独立 schema，跑完即删） |
+
+## 运行
+
+```powershell
+$env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<db>?options=-csearch_path%3D<schema>"
+.venv\Scripts\python.exe -m alembic upgrade head      # 建读模型
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+接口文档：运行后 `/docs`、`/openapi.json`；离线版本见 `docs/openapi.json`。
+
+## 测试
+
+```powershell
+# SQLite 档（默认，无外部依赖）
+.venv\Scripts\python.exe -m pytest -p no:cacheprovider
+
+# PostgreSQL 16 档（同一套用例，测试自建 site_event_test schema）
+$env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
+.venv\Scripts\python.exe -m pytest -p no:cacheprovider
+
+# 端到端冒烟（迁移→造数→HTTP→downgrade→删 schema），需要 SITE_EVENT_DATABASE_URL
+.venv\Scripts\python.exe scripts/pg_smoke.py
+
+# 一键重写证据文件
+.venv\Scripts\python.exe scripts/capture_evidence.py
+```
+
+## 行为约定
+
+- `month`：`YYYY-MM`，缺省为北京时间当月；可查范围是当月 −6 到 +12，越界返回 `422`（`month_out_of_range`），
+  格式非法返回 `422`（`invalid_month_format`）。
+- `event_type`：可重复传参实现多选，未知值返回 `422`（`invalid_parameter`）。
+- `industry_tag`：对 JSON 数组做「引号内精确匹配」（`ai` 不会命中 `aiot`），大小写不敏感。
+- `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
+- `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；
+  日历视图不分页，返回整月。
+- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法一律 `404`；闭门会不进入读模型，因此其 id 同样 `404`。
+- `capacity_status`：`end_at` 已过的活动一律返回 `ended`（不信任同步列的旧值）。
+- 所有时间字段为带偏移的 ISO 8601，固定 `+08:00`。
+- 错误信封统一为 `{"error": {"code": ..., "message": ...}}`。
