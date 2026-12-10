@@ -56,7 +56,7 @@ def _event_types(values: list[str] | None) -> list[str]:
                 status_code=422,
                 detail={
                     "code": "invalid_parameter",
-                    "message": "event_type must be public and/or member_only",
+                "message": "event_type must be public, member_only or closed_door",
                 },
             )
     return flattened
@@ -258,7 +258,7 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         org_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_ORG_ID when both are set")] = None,
         site_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_SITE_ID when both are set")] = None,
         month: Annotated[str | None, Query(description="YYYY-MM; default current month; current -6 .. +12")] = None,
-        event_type: Annotated[list[str] | None, Query(description="public / member_only; repeatable or comma separated")] = None,
+        event_type: Annotated[list[str] | None, Query(description="public / member_only / closed_door (the last matches nothing); repeatable or comma separated")] = None,
         industry_tag: Annotated[str | None, Query(max_length=32, description="Exact industry tag")] = None,
         view: Annotated[Literal["calendar", "list"], Query(description="calendar (default) or list")] = "calendar",
         page: Annotated[int, Query(ge=1, description="1-based page number (list view)")] = 1,

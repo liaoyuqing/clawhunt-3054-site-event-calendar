@@ -11,7 +11,7 @@ from pydantic import AliasChoices, BaseModel, Field, field_serializer
 from app.config import mini_program_link_base, mini_program_link_path
 from enum import Enum as PyEnum
 
-from app.models import QUERYABLE_EVENT_TYPES, CapacityStatus, EventType
+from app.models import CapacityStatus, EventType
 from app.timeutil import BEIJING, iso_beijing
 
 MONTH_RE = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
@@ -34,17 +34,18 @@ def month_offset(value: str, today: date) -> int:
 
 
 class QueryEventType(str, PyEnum):
-    """`event_type` filter values: what the site shows, never `closed_door`."""
+    """`event_type` filter values: every stored value parses, but `closed_door` never lists rows."""
 
     public = "public"
     member_only = "member_only"
+    closed_door = "closed_door"
 
     def __str__(self) -> str:  # keeps OpenAPI rendering identical to the plain values
         return self.value
 
 
 def parse_event_type(raw: str) -> list[QueryEventType]:
-    """Split one `event_type` value on commas; every piece must be a queryable type."""
+    """Split one `event_type` value on commas; every piece must be a stored type."""
     members: list[QueryEventType] = []
     for part in raw.split(","):
         token = part.strip()

@@ -1,4 +1,4 @@
-PS> python scripts/pg_smoke.py
+﻿PS> python scripts/pg_smoke.py
 server version: 16.2
 pgvector: ['plpgsql']
 alembic head: ['20261210_0001']
@@ -21,7 +21,7 @@ month out of window: 422 {'error': {'code': 'month_out_of_range', 'message': 'mo
 page_size 31: 422 {'error': {'code': 'page_size_out_of_range', 'message': 'page_size must be between 1 and 30'}}
 closed_door detail: 404 event_not_found
 closed_door listed: False total: 4
-closed_door query param: 422 invalid_parameter
+closed_door query param: 200 0
 detail foreign tenant: 404 event_not_found same body: True
 old before: CapacityStatus.open
 ended override: ended

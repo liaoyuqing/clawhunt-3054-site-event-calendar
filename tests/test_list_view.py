@@ -71,7 +71,7 @@ def test_event_type_can_be_selected_multiple_times(client, seed):
 
 
 def test_unknown_event_type_is_rejected(client):
-    resp = client.get("/api/site/events", params={**BASE, "event_type": "closed_door"})
+    resp = client.get("/api/site/events", params={**BASE, "event_type": "secret_gala"})
     assert resp.status_code == 422
     assert resp.json()["error"]["code"] == "invalid_parameter"
 

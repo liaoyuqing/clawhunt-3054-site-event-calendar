@@ -1,21 +1,21 @@
-PS> python -m pytest -p no:cacheprovider --tb=no -rs -o addopts=
+﻿PS> python -m pytest -p no:cacheprovider --tb=no -rs -o addopts=
 ============================= test session starts =============================
 platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0
 rootdir: <repo>
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 106 items
+collected 108 items
 
 tests\test_calendar_view.py ......                                       [  5%]
-tests\test_closed_door_404.py .....                                      [ 10%]
-tests\test_detail_tenant_scope.py .....                                  [ 15%]
-tests\test_event_detail.py ............                                  [ 26%]
-tests\test_event_type_param.py .......                                   [ 33%]
-tests\test_industry_tag_escaping.py ....                                 [ 36%]
-tests\test_list_single_tenant_defaults.py ....                           [ 40%]
-tests\test_list_view.py ..............                                   [ 53%]
-tests\test_migration.py ...                                              [ 56%]
+tests\test_closed_door_404.py .......                                    [ 12%]
+tests\test_detail_tenant_scope.py .....                                  [ 16%]
+tests\test_event_detail.py ............                                  [ 27%]
+tests\test_event_type_param.py .......                                   [ 34%]
+tests\test_industry_tag_escaping.py ....                                 [ 37%]
+tests\test_list_single_tenant_defaults.py ....                           [ 41%]
+tests\test_list_view.py ..............                                   [ 54%]
+tests\test_migration.py ...                                              [ 57%]
 tests\test_month_window.py ....................                          [ 75%]
 tests\test_openapi.py ....                                               [ 79%]
 tests\test_service_rules.py ...                                          [ 82%]
@@ -31,7 +31,7 @@ tests\test_time_format.py ...s..                                         [100%]
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
 SKIPPED [1] tests\test_time_format.py:63: SQLite stores naive datetimes; see test_naive_stored_values_are_read_as_beijing
-================== 105 passed, 1 skipped, 1 warning in 2.38s ==================
+================== 107 passed, 1 skipped, 1 warning in 1.71s ==================
 
 EXIT=0
 

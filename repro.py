@@ -39,8 +39,8 @@ try:
     r1 = c.get(f"/api/site/events/{ids['e-closed']}", params=t)
     r2 = c.get(f'/api/site/events/{uuid.uuid4()}', params=t)
     assert r1.content == r2.content and r1.json()['error']['code'] == 'event_not_found'
-    p = c.get('/api/site/events', params={**q, 'event_type': 'closed_door'})
-    assert p.status_code == 422 and p.json()['error']['code'] == 'invalid_parameter'
+    pc = c.get('/api/site/events', params={**q, 'event_type': 'closed_door'})  # legal, matches nothing
+    assert pc.status_code == 200 and pc.json()['page']['total'] == 0
     free = c.get('/api/site/events', params={'view': 'list', 'month': month})  # no tenant, no config
     assert free.status_code == 200 and free.json()['page']['total'] == 0  # deny by default
     assert free.json()['page']['month'] == month

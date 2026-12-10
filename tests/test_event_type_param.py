@@ -1,8 +1,9 @@
 """AC5b: `event_type` accepts the repeated form and the standard comma separated form.
 
 Both spellings mean the same thing (`?event_type=a&event_type=b` and `?event_type=a,b`); a value that
-is not a queryable type - `closed_door`, `foo`, an empty value, or a space separated pair - stays a
-plain 422 `invalid_parameter`, because silently dropping an unknown filter would widen the result set.
+is not a stored type - `foo`, an empty value, or a space separated pair - stays a plain 422
+`invalid_parameter`, because silently dropping an unknown filter would widen the result set.
+`closed_door` is a stored type, so it is accepted and matches nothing (see test_closed_door_404.py).
 """
 
 from __future__ import annotations

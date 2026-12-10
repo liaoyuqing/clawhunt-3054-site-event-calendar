@@ -1,4 +1,4 @@
-PS> python repro.py
+﻿PS> python repro.py
 3 items
 NO_TENANT_DENIED_OK
 REPRO_OK

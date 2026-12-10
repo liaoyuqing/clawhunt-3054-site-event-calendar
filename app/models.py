@@ -18,7 +18,7 @@ class EventType(str, enum.Enum):
 
     `closed_door` rows are landable in the read model (the sync service writes everything the
     event module exports) but are never exposed on the site: the query layer filters them out,
-    the detail route answers 404, and the query parameter does not accept the value.
+    the detail route answers 404, and an `event_type=closed_door` filter matches nothing.
     """
 
     public = "public"
@@ -26,8 +26,8 @@ class EventType(str, enum.Enum):
     closed_door = "closed_door"
 
 
-#: Values the public API accepts as an `event_type` filter (closed_door stays internal).
-QUERYABLE_EVENT_TYPES = (EventType.public, EventType.member_only)
+#: Values the site actually lists. `closed_door` is storable and filterable but never listed.
+LISTED_EVENT_TYPES = (EventType.public, EventType.member_only)
 
 
 class CapacityStatus(str, enum.Enum):

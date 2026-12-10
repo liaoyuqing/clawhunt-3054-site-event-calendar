@@ -2,9 +2,9 @@
 
 对外只读接口，数据源是**读模型表** `site_event_view`（由活动同步服务写入，本仓库只读）：
 
-- `GET /api/site/events`：按 `month`（默认当月，允许当月 −6 ~ +12）、`event_type`（可多选 `public` / `member_only`，重复参数或逗号分隔均可）、
+- `GET /api/site/events`：按 `month`（默认当月，允许当月 −6 ~ +12）、`event_type`（可多选 `public` / `member_only` / `closed_door`，重复参数或逗号分隔均可）、
   `industry_tag` 过滤；`view=calendar`（默认）按日期分组，`view=list` 分页。闭门会（`closed_door`）可落库，
-  但站内一律不暴露：不在日历与列表中，详情返回 `404`，也不能作为 `event_type` 取值（`422`）。
+  但站内一律不暴露：不在日历与列表中，详情返回 `404`，作为 `event_type` 取值时返回 `200` 空结果。
 - `GET /api/site/events/{id}`：单个活动详情（11 类业务字段 + 小程序链接）；`{id}` 是读模型主键，可选 `org_id`/`site_id` 做租户对照。
 
 技术栈：Python 3.11+ / FastAPI 0.115 / SQLAlchemy 2.0 / Alembic 1.14 / psycopg 3；SQLite 可直接跑（演示与单测默认档），
@@ -86,7 +86,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 
 - `month`：`YYYY-MM`，缺省为北京时间当月；可查范围是当月 −6 到 +12，越界返回 `422`（`month_out_of_range`），
   格式非法返回 `422`（`invalid_month_format`）。
-- `event_type`：重复参数（`?event_type=public&event_type=member_only`）与标准逗号写法（`?event_type=public,member_only`，元素前后空格会被去掉）等价，返回同一批行；空值（`?event_type=`、尾随逗号）、未知值（`foo`、`closed_door`）、空格分隔（`public member_only`）一律 `422 invalid_parameter`——未知筛选值不会被静默丢弃。
+- `event_type`：重复参数（`?event_type=public&event_type=member_only`）与标准逗号写法（`?event_type=public,member_only`，元素前后空格会被去掉）等价，返回同一批行；空值（`?event_type=`、尾随逗号）、未知值（`foo`、`secret_gala`）、空格分隔（`public member_only`）一律 `422 invalid_parameter`——未知筛选值不会被静默丢弃。`closed_door` 是合法取值但不列出任何行：`?event_type=closed_door` → `200` 空页，`?event_type=public,closed_door` 只返回 `public`。
 - 租户范围：`org_id` / `site_id` 是**可选**的对照参数（不属于本单需求列出的筛选参数）。不带时用环境变量
   `SITE_ORG_ID` / `SITE_SITE_ID`；带了但不等于配置值返回 `403 tenant_mismatch`（防止跨租户枚举）；
   两边都没有时**默认拒绝**（列表/日历 200 但 `items=[] total=0`、详情 404），只有显式 `SITE_SINGLE_TENANT_READS=true` 的单租户部署才不加租户过滤；**只带其中一个**返回 `422 invalid_parameter`（`org_id and site_id must be provided together`），不会拿配置去补另一半。查询始终同时按 org_id + site_id 精确过滤。
@@ -94,7 +94,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；
   日历视图不分页，返回整月。
-- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法 / 非本租户一律 `404`。详情同样接受可选 `org_id`/`site_id`：不带时按 `SITE_ORG_ID`/`SITE_SITE_ID` 过滤，带了但属于别的租户返回与「不存在」逐字节相同的 `404`（不泄露存在性），只带一个参数返回 `422`；部署未配置租户且请求未带参数时按 `SITE_SINGLE_TENANT_READS` 决定是 404（默认）还是不加过滤（`tests/test_detail_tenant_scope.py` 五条用例）。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；`closed_door` 是闭门会，读模型与 PostgreSQL 原生枚举都接受它落库，但查询层对 `calendar` / `list` 一律追加 `event_type IN ('public','member_only')`，详情对 `closed_door` 行返回与「id 不存在」完全一致的 `404`，`event_type=closed_door` 作为查询参数是 `422`（`tests/test_closed_door_404.py` 五条用例从存储、列表、详情、参数四个面钉住）。
+- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法 / 非本租户一律 `404`。详情同样接受可选 `org_id`/`site_id`：不带时按 `SITE_ORG_ID`/`SITE_SITE_ID` 过滤，带了但属于别的租户返回与「不存在」逐字节相同的 `404`（不泄露存在性），只带一个参数返回 `422`；部署未配置租户且请求未带参数时按 `SITE_SINGLE_TENANT_READS` 决定是 404（默认）还是不加过滤（`tests/test_detail_tenant_scope.py` 五条用例）。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；`closed_door` 是闭门会，读模型与 PostgreSQL 原生枚举都接受它落库，但查询层对 `calendar` / `list` 一律追加 `event_type IN ('public','member_only')`，详情对 `closed_door` 行返回与「id 不存在」完全一致的 `404`，`event_type=closed_door` 作为查询参数是 `200` 空页（`tests/test_closed_door_404.py` 六条用例从存储、列表、详情、参数四个面钉住）。
 - `capacity_status`：`end_at` 已过的活动一律返回 `ended`（不信任同步列的旧值）。
 - 所有时间字段为带偏移的 ISO 8601，固定 `+08:00`。
 - 错误信封统一为 `{"error": {"code": ..., "message": ...}}`。

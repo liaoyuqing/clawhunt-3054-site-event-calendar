@@ -6,10 +6,10 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import String, and_, cast, func, or_, select
+from sqlalchemy import String, and_, cast, false, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import QUERYABLE_EVENT_TYPES, CapacityStatus, EventType, SiteEventView
+from app.models import LISTED_EVENT_TYPES, CapacityStatus, EventType, SiteEventView
 from app.schemas import sort_key
 from app.timeutil import BEIJING, month_bounds
 
@@ -75,14 +75,17 @@ def _stmt(filters: EventFilters):
         SiteEventView.start_at >= month_start,
         SiteEventView.start_at < month_end,
         # Closed-door rows are stored but never listed, whatever the caller asks for.
-        SiteEventView.event_type.in_(list(QUERYABLE_EVENT_TYPES)),
+        SiteEventView.event_type.in_(list(LISTED_EVENT_TYPES)),
     )
     if filters.org_id is not None:
         stmt = stmt.where(SiteEventView.org_id == filters.org_id)
     if filters.site_id is not None:
         stmt = stmt.where(SiteEventView.site_id == filters.site_id)
     if filters.event_types:
-        stmt = stmt.where(SiteEventView.event_type.in_(list(filters.event_types)))
+        # `closed_door` is a legal filter value but still never lists rows; asking for nothing else
+        # must match nothing, not fall back to "no type filter at all".
+        listed = tuple(t for t in filters.event_types if t in LISTED_EVENT_TYPES)
+        stmt = stmt.where(SiteEventView.event_type.in_(list(listed)) if listed else false())
     if filters.industry_tag:
         # Rendered JSON text, lower-cased once so the tag compares case-insensitively.
         tag_text = func.lower(cast(SiteEventView.industry_tags, String))

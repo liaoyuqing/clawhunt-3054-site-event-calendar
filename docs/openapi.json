@@ -344,7 +344,7 @@
             }
           },
           {
-            "description": "public / member_only; repeatable or comma separated",
+            "description": "public / member_only / closed_door (the last matches nothing); repeatable or comma separated",
             "in": "query",
             "name": "event_type",
             "required": false,
@@ -360,7 +360,7 @@
                   "type": "null"
                 }
               ],
-              "description": "public / member_only; repeatable or comma separated",
+              "description": "public / member_only / closed_door (the last matches nothing); repeatable or comma separated",
               "title": "Event Type"
             }
           },
