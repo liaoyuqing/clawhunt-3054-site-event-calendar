@@ -1,2 +1,33 @@
 ﻿CMD: python -m pytest -p no:cacheprovider --tb=no -rs -o addopts=
+============================= test session starts =============================
+platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0
+rootdir: <repo>
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collected 90 items
+
+tests\test_calendar_view.py ......                                       [  6%]
+tests\test_closed_door_404.py .....                                      [ 12%]
+tests\test_event_detail.py ............                                  [ 25%]
+tests\test_event_type_param.py .......                                   [ 33%]
+tests\test_list_view.py ...........                                      [ 45%]
+tests\test_migration.py ...                                              [ 48%]
+tests\test_month_window.py ....................                          [ 71%]
+tests\test_openapi.py ....                                               [ 75%]
+tests\test_service_rules.py ...                                          [ 78%]
+tests\test_sqlite_constraints.py ......                                  [ 85%]
+tests\test_tenant_scope.py .......                                       [ 93%]
+tests\test_time_format.py ...s..                                         [100%]
+
+============================== warnings summary ===============================
+<venv>\Lib\site-packages\starlette\testclient.py:40
+  <venv>\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_time_format.py:63: SQLite stores naive datetimes; see test_naive_stored_values_are_read_as_beijing
+================== 89 passed, 1 skipped, 1 warning in 2.52s ===================
 EXIT=0
+
