@@ -1,4 +1,5 @@
-PS> python -m alembic history
+﻿PS> python -m alembic history
 <base> -> 20261210_0001 (head), Create the site_event_view read model.
 
 EXIT=0
+

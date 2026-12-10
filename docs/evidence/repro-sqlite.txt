@@ -1,5 +1,6 @@
-PS> python repro.py
-REPRO_ITEMS 3
+﻿PS> python repro.py
+REPRO_ITEMS 4
 REPRO_OK
 
 EXIT=0
+

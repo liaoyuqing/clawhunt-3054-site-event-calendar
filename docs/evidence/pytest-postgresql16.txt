@@ -1,22 +1,22 @@
-PS> python -m pytest -p no:cacheprovider --tb=no -rs -o addopts=
+﻿PS> python -m pytest -p no:cacheprovider --tb=no -rs -o addopts=
 ============================= test session starts =============================
 platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0
 rootdir: <repo>
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 91 items
+collected 93 items
 
 tests\test_calendar_view.py ......                                       [  6%]
-tests\test_closed_door_404.py .....                                      [ 12%]
-tests\test_event_detail.py ............                                  [ 25%]
+tests\test_closed_door_404.py .....                                      [ 11%]
+tests\test_event_detail.py ............                                  [ 24%]
 tests\test_event_type_param.py .......                                   [ 32%]
-tests\test_list_view.py ............                                     [ 46%]
-tests\test_migration.py ...                                              [ 49%]
-tests\test_month_window.py ....................                          [ 71%]
-tests\test_openapi.py ....                                               [ 75%]
+tests\test_list_view.py ..............                                   [ 47%]
+tests\test_migration.py ...                                              [ 50%]
+tests\test_month_window.py ....................                          [ 72%]
+tests\test_openapi.py ....                                               [ 76%]
 tests\test_service_rules.py ...                                          [ 79%]
-tests\test_sqlite_constraints.py ssssss                                  [ 85%]
+tests\test_sqlite_constraints.py ssssss                                  [ 86%]
 tests\test_tenant_scope.py .......                                       [ 93%]
 tests\test_time_format.py ....s.                                         [100%]
 
@@ -34,6 +34,7 @@ SKIPPED [1] tests\test_sqlite_constraints.py:88: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:97: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:106: SQLite-only migration check
 SKIPPED [1] tests\test_time_format.py:79: PostgreSQL timestamptz always returns an aware datetime
-================== 84 passed, 7 skipped, 1 warning in 1.68s ===================
+================== 86 passed, 7 skipped, 1 warning in 2.70s ===================
 
 EXIT=0
+

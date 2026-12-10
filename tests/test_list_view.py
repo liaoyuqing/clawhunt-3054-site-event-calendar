@@ -109,6 +109,35 @@ def test_industry_tag_matches_first_middle_and_last_position(client, seed):
     assert [i["title"] for i in middle["items"]] == ["tag-middle"]
 
 
+def test_industry_tag_wildcard_characters_still_match_literal_tags(client, seed):
+    """`%` and `_` stay LIKE wildcards inside the pattern, and the quoted element keeps them scoped to tags."""
+    seed(day=9, hour=9, industry_tags=["ai", "biotech"], title="plain-1")
+    seed(day=9, hour=10, industry_tags=["fintech"], title="plain-2")
+    seed(day=9, hour=11, industry_tags=["a_b"], title="underscore")
+    seed(day=9, hour=12, industry_tags=["100%"], title="percent")
+    percent = client.get("/api/site/events", params={**BASE, "industry_tag": "100%"}).json()
+    assert [i["title"] for i in percent["items"]] == ["percent"]
+    underscore = client.get("/api/site/events", params={**BASE, "industry_tag": "a_b"}).json()
+    assert "underscore" in [i["title"] for i in underscore["items"]]
+    # A bare `%` is a LIKE wildcard, but it still has to sit between the two quotes of an element, so it
+    # answers every event carrying at least one tag and never reaches an untagged-looking query string.
+    every_tagged = client.get("/api/site/events", params={**BASE, "industry_tag": "%"}).json()
+    assert [i["title"] for i in every_tagged["items"]] == ["plain-1", "plain-2", "underscore", "percent"]
+    untagged = client.get("/api/site/events", params={**BASE, "industry_tag": "_"}).json()
+    assert untagged["page"]["total"] == 0
+
+
+def test_industry_tag_keeps_ai_away_from_aiot_at_every_position(client, seed):
+    """`aiot` must never answer an `ai` query, whichever slot it occupies; `ai` itself must answer all four."""
+    seed(day=10, hour=9, industry_tags=["aiot", "biotech"], title="aiot-first")
+    seed(day=10, hour=10, industry_tags=["biotech", "aiot", "fintech"], title="aiot-middle")
+    seed(day=10, hour=11, industry_tags=["biotech", "aiot"], title="aiot-last")
+    for title in ("aiot-first", "aiot-middle", "aiot-last"):
+        assert client.get("/api/site/events", params={**BASE, "industry_tag": "ai"}).json()["page"]["total"] == 0, title
+    body = client.get("/api/site/events", params={**BASE, "industry_tag": "aiot"}).json()
+    assert [i["title"] for i in body["items"]] == ["aiot-first", "aiot-middle", "aiot-last"]
+
+
 def test_filters_combine(client, seed):
     from app.models import EventType
 

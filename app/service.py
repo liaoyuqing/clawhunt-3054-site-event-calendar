@@ -43,11 +43,13 @@ def _event_types(values: list[str] | tuple[str, ...] | None) -> tuple[EventType,
 
 
 def _tag_patterns(tag: str) -> list[str]:
-    """Portable exact-tag containment: look for the quoted tag inside the serialised JSON array."""
-    escaped = tag.replace('\\', '\\\\').replace('"', '\\"').replace('%', '\\%').replace('_', '\\_')
-    # Quoting the term keeps `ai` from matching `aiot`. The three shapes cover a quoted element in
-    # first ("ai",...), middle (...,"ai",...) and last (...,"ai"]) position of the serialised array.
-    return ['["' + escaped + '"%', '%"' + escaped + '",%', '%"' + escaped + '"]%']
+    """One LIKE pattern per array position that holds the tag as a whole, quoted element."""
+    # Both serialisations quote every element: PostgreSQL jsonb renders `["ai", "fintech"]`, the SQLite
+    # JSON column renders `["ai","fintech"]`. Requiring the surrounding quotes keeps `ai` away from
+    # `aiot`, which a bare `%ai%` would catch. The three patterns cover an element in first
+    # (`["ai",`), middle (`,"ai",`) and last (`,"ai"]`) position; no backslash escaping is used, because
+    # `like()` would turn it into an escape the SQLite dialect does not declare.
+    return ['["' + tag + '"%', '%"' + tag + '",%', '%"' + tag + '"]%']
 
 
 def capacity_status_of(event: SiteEventView, now: datetime | None = None) -> CapacityStatus:
@@ -76,8 +78,9 @@ def _stmt(filters: EventFilters):
     if filters.event_types:
         stmt = stmt.where(SiteEventView.event_type.in_(list(filters.event_types)))
     if filters.industry_tag:
+        # Rendered JSON text, lower-cased once so the tag compares case-insensitively.
         tag_text = func.lower(cast(SiteEventView.industry_tags, String))
-        stmt = stmt.where(or_(*[tag_text.like(pattern) for pattern in _tag_patterns(filters.industry_tag.lower())]))
+        stmt = stmt.where(or_(*[tag_text.like(pattern) for pattern in _tag_patterns(filters.industry_tag)]))
     return stmt
 
 

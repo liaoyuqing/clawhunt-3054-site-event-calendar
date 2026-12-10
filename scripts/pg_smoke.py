@@ -62,9 +62,13 @@ def main() -> int:
     month = f"{now.year:04d}-{now.month:02d}"
     org, site = uuid.uuid4(), uuid.uuid4()
     rows = [
-        dict(event_id="evt-a", title="方向一", start=datetime(now.year, now.month, 8, 14, tzinfo=BEIJING), hours=2),
-        dict(event_id="evt-b", title="方向二", start=datetime(now.year, now.month, 8, 9, tzinfo=BEIJING), hours=1),
-        dict(event_id="evt-c", title="方向三", start=datetime(now.year, now.month, 8, 19, tzinfo=BEIJING), hours=2), 
+        # Tag position matters: "ai" sits first on evt-a, middle on evt-c and last on evt-b.
+        dict(event_id="evt-a", title="方向一", start=datetime(now.year, now.month, 8, 14, tzinfo=BEIJING), hours=2,
+             tags=["ai", "biotech"]),
+        dict(event_id="evt-b", title="方向二", start=datetime(now.year, now.month, 8, 9, tzinfo=BEIJING), hours=1,
+             tags=["biotech", "ai"]),
+        dict(event_id="evt-c", title="方向三", start=datetime(now.year, now.month, 8, 19, tzinfo=BEIJING), hours=2,
+             tags=["biotech", "ai", "iot"]),
         dict(event_id="evt-d", title="会员专场", start=datetime(now.year, now.month, 9, 10, tzinfo=BEIJING), hours=2, type="member_only"),
         # Stored but never exposed: it must stay out of calendar/list and answer 404 on detail.
         dict(event_id="evt-x", title="闭门董事会", start=datetime(now.year, now.month, 8, 11, tzinfo=BEIJING), hours=1, type="closed_door"),
@@ -76,7 +80,8 @@ def main() -> int:
                     id=uuid.uuid4(), org_id=org, site_id=site, created_at=now, updated_at=now,
                     synced_at=now, event_id=item["event_id"], title=item["title"],
                     start_at=item["start"], end_at=item["start"] + timedelta(hours=item["hours"]),
-                    venue_label="远山厅", event_type=item.get("type", "public"), summary="摘要", industry_tags=["ai"],
+                    venue_label="远山厅", event_type=item.get("type", "public"), summary="摘要",
+                    industry_tags=item.get("tags", ["aiot"]),
                     capacity_status="open", signup_note="小程序报名",
                     mini_program_code_url="https://cdn.example.test/qr/x.png", mini_program_path="/p",
                 )
@@ -105,6 +110,12 @@ def main() -> int:
         print("event_type space:", space.status_code, space.json()["error"]["code"])
         comma_bad = client.get("/api/site/events", params=[*params.items(), ("event_type", "public,foo")])
         print("event_type comma unknown:", comma_bad.status_code, comma_bad.json()["error"]["code"])
+        tag_ai = client.get("/api/site/events", params=[*params.items(), ("industry_tag", "ai")])
+        print("industry_tag ai:", tag_ai.status_code, tag_ai.json()["total"],
+              [i["title"] for g in tag_ai.json()["dates"].values() for i in g])
+        tag_trap = client.get("/api/site/events", params=[*params.items(), ("industry_tag", "aiot")])
+        print("industry_tag aiot:", tag_trap.status_code, tag_trap.json()["total"],
+              sorted({t for g in tag_trap.json()["dates"].values() for i in g for t in i["industry_tags"]}))
         half = client.get("/api/site/events", params={"month": month, "org_id": str(org)})
         print("half tenant pair:", half.status_code, half.json()["error"]["code"])
         bad_month = client.get("/api/site/events", params={**params, "month": "2001-01"})

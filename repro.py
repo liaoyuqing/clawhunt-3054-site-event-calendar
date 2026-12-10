@@ -15,7 +15,8 @@ Base.metadata.create_all(eng)
 add = sessionmaker(bind=eng, expire_on_commit=False)
 ids = {}
 for eid, kind, tags in (('e-public', 'public', ['ai']), ('e-last', 'public', ['biotech', 'ai']),
-                         ('e-member', 'member_only', ['aiot']), ('e-closed', 'closed_door', ['ai'])):
+                         ('e-middle', 'public', ['biotech', 'ai', 'iot']), ('e-member', 'member_only', ['aiot']),
+                         ('e-closed', 'closed_door', ['ai'])):
     row = SiteEventView(id=uuid.uuid4(), org_id=org, site_id=site, event_id=eid, title=eid, start_at=start,
         end_at=start + timedelta(hours=1), venue_label='hall',
         event_type=EventType(kind),  # enum member, not a bare string
@@ -29,7 +30,7 @@ try:
     c = TestClient(create_app(engine=eng, session_factory=add))
     q = {'org_id': str(org), 'site_id': str(site), 'view': 'list', 'month': start.astimezone(timezone(timedelta(hours=8))).strftime('%Y-%m')}
     items = c.get('/api/site/events', params=q).json()['items']
-    assert len(items) == 3 and ids['e-closed'] not in [i['id'] for i in items]
+    assert len(items) == 4 and ids['e-closed'] not in [i['id'] for i in items]
     assert all(i['capacity_status'] == 'open' for i in items), items
     comma = c.get('/api/site/events', params={**q, 'event_type': 'public,member_only'}).json()['items']
     assert [i['id'] for i in comma] == [i['id'] for i in items]  # comma form == repeated form
@@ -39,7 +40,7 @@ try:
     r2 = c.get(f'/api/site/events/{uuid.uuid4()}')
     assert r1.content == r2.content and r1.json()['error']['code'] == 'event_not_found'
     tag = c.get('/api/site/events', params={**q, 'industry_tag': 'ai'}).json()['items']
-    assert sorted(i['id'] for i in tag) == sorted([ids['e-public'], ids['e-last']])  # last element hit
+    assert sorted(i['id'] for i in tag) == sorted([ids['e-public'], ids['e-last'], ids['e-middle']])  # every position
     p = c.get('/api/site/events', params={**q, 'event_type': 'closed_door'})
     assert p.status_code == 422 and p.json()['error']['code'] == 'invalid_parameter'
 finally:

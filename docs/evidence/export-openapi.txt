@@ -1,4 +1,4 @@
-PS> python scripts/export_openapi.py
+﻿PS> python scripts/export_openapi.py
 wrote <repo>\docs\openapi.json (15295 bytes)
-
 EXIT=0
+

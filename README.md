@@ -64,9 +64,9 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）：90 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
+# SQLite 档（默认，无外部依赖）：92 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
-# 实测 84 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
+# 实测 86 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -76,7 +76,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 # 一键重写证据文件
 .venv\Scripts\python.exe scripts/capture_evidence.py
 
-# 离线复现（正文附同一份脚本）：在仓库根目录存为 repro.py 后运行，打印 REPRO_ITEMS 2 / REPRO_OK
+# 离线复现（正文附同一份脚本）：在仓库根目录存为 repro.py 后运行，打印 REPRO_ITEMS 4 / REPRO_OK
 # 脚本把库建在 tempfile.mkdtemp() 的临时目录，finally 里 dispose + rmtree，退出后工作目录不留 .db
 .venv\Scripts\python.exe repro.py
 ```
@@ -89,7 +89,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 - 租户范围：`org_id` / `site_id` 是**可选**的对照参数（不属于本单需求列出的筛选参数）。不带时用环境变量
   `SITE_ORG_ID` / `SITE_SITE_ID`；带了但不等于配置值返回 `403 tenant_mismatch`（防止跨租户枚举）；
   两边都没有返回 `422 tenant_required`；**只带其中一个**返回 `422 invalid_parameter`（`org_id and site_id must be provided together`），不会拿配置去补另一半。查询始终同时按 org_id + site_id 精确过滤。
-- `industry_tag`：对 JSON 数组做「引号内精确匹配」（`ai` 不会命中 `aiot`），大小写不敏感。
+- `industry_tag`：对 JSON 数组做「引号内精确匹配」，标签位于数组首位、中间、末位都命中（三条 LIKE 分别对应），`ai` 不会命中 `aiot`，大小写不敏感。
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；
   日历视图不分页，返回整月。
