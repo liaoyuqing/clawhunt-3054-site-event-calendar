@@ -286,15 +286,6 @@
         "title": "PageMeta",
         "type": "object"
       },
-      "QueryEventType": {
-        "description": "`event_type` filter values: what the site shows, never `closed_door`.",
-        "enum": [
-          "public",
-          "member_only"
-        ],
-        "title": "QueryEventType",
-        "type": "string"
-      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -399,7 +390,7 @@
             }
           },
           {
-            "description": "public / member_only, repeatable",
+            "description": "public / member_only; repeatable or comma separated",
             "in": "query",
             "name": "event_type",
             "required": false,
@@ -407,7 +398,7 @@
               "anyOf": [
                 {
                   "items": {
-                    "$ref": "#/components/schemas/QueryEventType"
+                    "type": "string"
                   },
                   "type": "array"
                 },
@@ -415,7 +406,7 @@
                   "type": "null"
                 }
               ],
-              "description": "public / member_only, repeatable",
+              "description": "public / member_only; repeatable or comma separated",
               "title": "Event Type"
             }
           },

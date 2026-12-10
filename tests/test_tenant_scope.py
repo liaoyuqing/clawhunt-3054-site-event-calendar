@@ -25,12 +25,16 @@ def test_omitted_tenant_parameters_use_the_configured_tenant(client, seed):
 
 
 def test_tenant_mismatch_is_403(client, seed):
-    """A different org_id or site_id is refused instead of being honoured."""
+    """A different org_id / site_id pair is refused instead of being honoured."""
     seed(day=5, title="本租户活动")
-    other_org = client.get("/api/site/events", params={**month_only, "org_id": str(OTHER_ORG)})
+    other_org = client.get(
+        "/api/site/events", params={**month_only, "org_id": str(OTHER_ORG), "site_id": str(SITE)}
+    )
     assert other_org.status_code == 403, other_org.text
     assert other_org.json()["error"]["code"] == "tenant_mismatch"
-    other_site = client.get("/api/site/events", params={**month_only, "site_id": str(OTHER_SITE)})
+    other_site = client.get(
+        "/api/site/events", params={**month_only, "org_id": str(ORG), "site_id": str(OTHER_SITE)}
+    )
     assert other_site.status_code == 403, other_site.text
     assert other_site.json()["error"]["code"] == "tenant_mismatch"
 
@@ -53,14 +57,32 @@ def test_explicit_matching_parameters_still_work(client, seed):
 
 
 def test_partial_configuration_still_uses_the_explicit_value(make_client, seed):
-    """Configuration may pin only one id; the other still has to come from the request."""
+    """Configuration may pin only one id; the request still has to carry the whole pair."""
     seed(day=5, title="本租户活动")
     with make_client((str(ORG), None)) as partial:
         missing = partial.get("/api/site/events", params=month_only)
         assert missing.status_code == 422
         assert missing.json()["error"]["code"] == "tenant_required"
-        ok = partial.get("/api/site/events", params={**month_only, "site_id": str(SITE), "view": "list"})
+        half = partial.get("/api/site/events", params={**month_only, "site_id": str(SITE), "view": "list"})
+        assert half.status_code == 422
+        assert half.json()["error"]["code"] == "invalid_parameter"
+        ok = partial.get(
+            "/api/site/events",
+            params={**month_only, "org_id": str(ORG), "site_id": str(SITE), "view": "list"},
+        )
         assert ok.status_code == 200, ok.text
+
+
+def test_half_a_tenant_pair_is_422(client, seed):
+    """Only org_id or only site_id is a client bug: 422 invalid_parameter, never a 200 from a guess."""
+    seed(day=5, title="本租户活动")
+    only_org = client.get("/api/site/events", params={**month_only, "org_id": str(ORG)})
+    assert only_org.status_code == 422, only_org.text
+    assert only_org.json()["error"]["code"] == "invalid_parameter"
+    assert "together" in only_org.json()["error"]["message"]
+    only_site = client.get("/api/site/events", params={**month_only, "site_id": str(SITE)})
+    assert only_site.status_code == 422, only_site.text
+    assert only_site.json()["error"]["code"] == "invalid_parameter"
 
 
 def test_detail_is_not_scoped_by_query_parameters(client):

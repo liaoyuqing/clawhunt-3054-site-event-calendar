@@ -100,8 +100,13 @@ def main() -> int:
         print("event_type repeated:", both.status_code, both.json()["page"]["total"],
               sorted({i["event_type"] for i in both.json()["items"]}))
         print("event_type single:", only.status_code, [i["title"] for i in only.json()["items"]])
-        print("event_type comma:", comma.status_code, comma.json()["error"]["code"])
+        print("event_type comma:", comma.status_code, comma.json()["total"],
+              sorted({i["event_type"] for g in comma.json()["dates"].values() for i in g}))
         print("event_type space:", space.status_code, space.json()["error"]["code"])
+        comma_bad = client.get("/api/site/events", params=[*params.items(), ("event_type", "public,foo")])
+        print("event_type comma unknown:", comma_bad.status_code, comma_bad.json()["error"]["code"])
+        half = client.get("/api/site/events", params={"month": month, "org_id": str(org)})
+        print("half tenant pair:", half.status_code, half.json()["error"]["code"])
         bad_month = client.get("/api/site/events", params={**params, "month": "2001-01"})
         print("month out of window:", bad_month.status_code, bad_month.json())
         page31 = client.get("/api/site/events", params={**params, "view": "list", "page_size": 31})

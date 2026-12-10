@@ -26,9 +26,9 @@ from app.schemas import (
     EventDetailOut,
     ListOut,
     PageMeta,
-    QueryEventType,
     month_offset,
     mini_program_link_for,
+    parse_event_type,
 )
 from app.timeutil import BEIJING
 
@@ -37,6 +37,29 @@ ERROR_RESPONSES = {
     404: {"description": "Event id not present in the read model"},
     422: {"description": "Invalid or out-of-window query parameter"},
 }
+
+
+def _event_types(values: list[str] | None) -> list[str]:
+    """Flatten repeated and comma separated `event_type` values; anything unknown is a 422.
+
+    Validation happens before the query runs, so `?event_type=public,foo` and `?event_type=` both
+    come back as `invalid_parameter` instead of an empty page from the database layer.
+    """
+    if not values:
+        return []
+    flattened: list[str] = []
+    for raw in values:
+        try:
+            flattened.extend(member.value for member in parse_event_type(raw))
+        except ValueError:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "invalid_parameter",
+                    "message": "event_type must be public and/or member_only",
+                },
+            )
+    return flattened
 
 
 def _error(status: int, code: str, message: str) -> JSONResponse:
@@ -84,6 +107,16 @@ def resolve_tenant(
     - anything else                   -> the configured / requested pair, used for exact filtering
     """
     org_raw, site_raw = configured if configured is not None else config.configured_tenant()
+    # Half a tenant is not a tenant: the pair is only meaningful together, and guessing the other
+    # half from the configuration would hide a client bug behind a 200.
+    if (request_org is None) != (request_site is None):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "invalid_parameter",
+                "message": "org_id and site_id must be provided together",
+            },
+        )
     try:
         configured_org = uuid.UUID(org_raw) if org_raw else None
         configured_site = uuid.UUID(site_raw) if site_raw else None
@@ -177,7 +210,7 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         org_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_ORG_ID when both are set")] = None,
         site_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_SITE_ID when both are set")] = None,
         month: Annotated[str | None, Query(description="YYYY-MM; default current month; current -6 .. +12")] = None,
-        event_type: Annotated[list[QueryEventType] | None, Query(description="public / member_only, repeatable")] = None,
+        event_type: Annotated[list[str] | None, Query(description="public / member_only; repeatable or comma separated")] = None,
         industry_tag: Annotated[str | None, Query(max_length=32, description="Exact industry tag")] = None,
         view: Annotated[Literal["calendar", "list"], Query(description="calendar (default) or list")] = "calendar",
         page: Annotated[int, Query(ge=1, description="1-based page number (list view)")] = 1,
@@ -188,7 +221,7 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
             return _error(422, "page_size_out_of_range", f"page_size must be between 1 and {MAX_PAGE_SIZE}")
         tenant_org, tenant_site = resolve_tenant(org_id, site_id, getattr(request.app.state, "tenant", None))
         chosen_month = resolve_month(month)
-        types = [t.value for t in event_type] if event_type else None
+        types = _event_types(event_type) or None
 
         if view == "calendar":
             rows = service.query_all(

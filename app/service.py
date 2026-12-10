@@ -32,9 +32,13 @@ def _event_types(values: list[str] | tuple[str, ...] | None) -> tuple[EventType,
         return ()
     seen: list[EventType] = []
     for raw in values:
-        member = EventType(raw)
-        if member not in seen:
-            seen.append(member)
+        # `?event_type=public,member_only` and `?event_type=public&event_type=member_only` both work.
+        for part in str(raw).split(","):
+            token = part.strip()
+            # An empty or unknown piece raises like any other bad filter instead of matching nothing.
+            member = EventType(token)
+            if member not in seen:
+                seen.append(member)
     return tuple(seen)
 
 

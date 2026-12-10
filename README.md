@@ -2,7 +2,7 @@
 
 对外只读接口，数据源是**读模型表** `site_event_view`（由活动同步服务写入，本仓库只读）：
 
-- `GET /api/site/events`：按 `month`（默认当月，允许当月 −6 ~ +12）、`event_type`（可多选 `public` / `member_only`）、
+- `GET /api/site/events`：按 `month`（默认当月，允许当月 −6 ~ +12）、`event_type`（可多选 `public` / `member_only`，重复参数或逗号分隔均可）、
   `industry_tag` 过滤；`view=calendar`（默认）按日期分组，`view=list` 分页。闭门会（`closed_door`）可落库，
   但站内一律不暴露：不在日历与列表中，详情返回 `404`，也不能作为 `event_type` 取值（`422`）。
 - `GET /api/site/events/{id}`：单个活动详情（11 类业务字段 + 小程序链接）。
@@ -28,7 +28,7 @@ docs/openapi.json     导出的 OpenAPI 3.1 文档
 docs/evidence/*.txt   真实运行记录（命令 + 原始输出 + EXIT=）
 scripts/export_openapi.py 导出 openapi.json
 scripts/pg_smoke.py        PostgreSQL 16 端到端冒烟（迁移→造数→HTTP→降级）
-scripts/capture_evidence.py 重跑并重写 docs/evidence/
+scripts/capture_evidence.py 重跑并重写 docs/evidence/；仓库根目录的 repro.py（正文附同一份）是离线复现脚本
 ```
 
 ## 环境准备
@@ -64,9 +64,9 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）：85 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
+# SQLite 档（默认，无外部依赖）：89 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
-# 实测 79 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
+# 实测 83 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -75,17 +75,19 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 
 # 一键重写证据文件
 .venv\Scripts\python.exe scripts/capture_evidence.py
+
+# 离线复现（正文附同一份脚本）：在仓库根目录存为 repro.py 后运行，打印 REPRO_ITEMS 2 / REPRO_OK
+.venv\Scripts\python.exe repro.py
 ```
 
 ## 行为约定
 
 - `month`：`YYYY-MM`，缺省为北京时间当月；可查范围是当月 −6 到 +12，越界返回 `422`（`month_out_of_range`），
   格式非法返回 `422`（`invalid_month_format`）。
-- `event_type`：**可重复传参**实现多选（`?event_type=public&event_type=member_only`，FastAPI 默认语义）；
-  逗号 / 空格分隔不被拆分，与未知枚举值一样返回 `422`（`invalid_parameter`）——刻意严格，不静默兼容。
+- `event_type`：重复参数（`?event_type=public&event_type=member_only`）与标准逗号写法（`?event_type=public,member_only`，元素前后空格会被去掉）等价，返回同一批行；空值（`?event_type=`、尾随逗号）、未知值（`foo`、`closed_door`）、空格分隔（`public member_only`）一律 `422 invalid_parameter`——未知筛选值不会被静默丢弃。
 - 租户范围：`org_id` / `site_id` 是**可选**的对照参数（不属于本单需求列出的筛选参数）。不带时用环境变量
   `SITE_ORG_ID` / `SITE_SITE_ID`；带了但不等于配置值返回 `403 tenant_mismatch`（防止跨租户枚举）；
-  两边都没有返回 `422 tenant_required`。查询始终同时按 org_id + site_id 精确过滤。
+  两边都没有返回 `422 tenant_required`；**只带其中一个**返回 `422 invalid_parameter`（`org_id and site_id must be provided together`），不会拿配置去补另一半。查询始终同时按 org_id + site_id 精确过滤。
 - `industry_tag`：对 JSON 数组做「引号内精确匹配」（`ai` 不会命中 `aiot`），大小写不敏感。
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；

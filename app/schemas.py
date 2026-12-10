@@ -43,6 +43,17 @@ class QueryEventType(str, PyEnum):
         return self.value
 
 
+def parse_event_type(raw: str) -> list[QueryEventType]:
+    """Split one `event_type` value on commas; every piece must be a queryable type."""
+    members: list[QueryEventType] = []
+    for part in raw.split(","):
+        token = part.strip()
+        # An empty piece (`?event_type=` or a trailing comma) and an unknown piece both fail here,
+        # so the request surfaces as 422 invalid_parameter instead of silently matching nothing.
+        members.append(QueryEventType(token))
+    return members
+
+
 class MonthParam(str):
     """A `YYYY-MM` string that is inside the current month -6 .. +12 window."""
 

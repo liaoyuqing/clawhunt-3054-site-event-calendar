@@ -10,8 +10,10 @@ detail: 200 2026-12-08T09:00:00+08:00 2026-12-08T10:00:00+08:00 12 ended
 detail 404: 404
 event_type repeated: 200 4 ['member_only', 'public']
 event_type single: 200 ['会员专场']
-event_type comma: 422 invalid_parameter
+event_type comma: 200 4 ['member_only', 'public']
 event_type space: 422 invalid_parameter
+event_type comma unknown: 422 invalid_parameter
+half tenant pair: 422 invalid_parameter
 month out of window: 422 {'error': {'code': 'month_out_of_range', 'message': 'month must be within the current month -6 to +12'}}
 page_size 31: 422 {'error': {'code': 'page_size_out_of_range', 'message': 'page_size must be between 1 and 30'}}
 closed_door detail: 404 event_not_found

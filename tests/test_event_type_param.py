@@ -1,8 +1,8 @@
-"""AC5b: `event_type` multi-select uses repeated query parameters, nothing else.
+"""AC5b: `event_type` accepts the repeated form and the standard comma separated form.
 
-FastAPI binds `list[...]` query parameters to the repeated form (`?event_type=a&event_type=b`)
-by default; the comma and space forms are rejected rather than silently parsed, and these
-tests pin all three behaviours down so a reviewer can read them as machine lines.
+Both spellings mean the same thing (`?event_type=a&event_type=b` and `?event_type=a,b`); a value that
+is not a queryable type - `closed_door`, `foo`, an empty value, or a space separated pair - stays a
+plain 422 `invalid_parameter`, because silently dropping an unknown filter would widen the result set.
 """
 
 from __future__ import annotations
@@ -19,25 +19,53 @@ def _seed_two(db, seed):
 
 
 def test_event_type_repeated_param_returns_both(client, seed):
-    """`?event_type=public&event_type=member_only` (the only supported form) returns both events."""
+    """`?event_type=public&event_type=member_only` returns both events, start-time ascending."""
     _seed_two(None, seed)
     resp = client.get("/api/site/events", params={**BASE, "event_type": ["public", "member_only"]})
     assert resp.status_code == 200, resp.text
     titles = [item["title"] for item in resp.json()["items"]]
-    assert titles == ["公开场", "会员场"]  # start-time ascending
+    assert titles == ["公开场", "会员场"]
     assert resp.json()["page"]["total"] == 2
 
 
-def test_event_type_comma_is_422(client, seed):
-    """`?event_type=public,member_only` is not split; it is one unknown value and gets 422."""
+def test_event_type_comma_param_returns_both(client, seed):
+    """`?event_type=public,member_only` (raw, unencoded comma) is split and returns both."""
     _seed_two(None, seed)
-    resp = client.get("/api/site/events", params={**BASE, "event_type": "public,member_only"})
+    resp = client.get("/api/site/events?org_id=" + str(ORG) + "&site_id=" + str(SITE)
+                      + "&month=" + MONTH + "&view=list&event_type=public,member_only")
+    assert resp.status_code == 200, resp.text
+    assert [item["title"] for item in resp.json()["items"]] == ["公开场", "会员场"]
+    assert resp.json()["page"]["total"] == 2
+
+
+def test_event_type_comma_and_repeat_match_the_same_rows(client, seed):
+    """Comma form and repeated form are interchangeable, in either element order."""
+    _seed_two(None, seed)
+    comma = client.get("/api/site/events", params={**BASE, "event_type": "member_only,public"})
+    repeat = client.get("/api/site/events", params={**BASE, "event_type": ["public", "member_only"]})
+    assert comma.status_code == repeat.status_code == 200
+    assert comma.json()["items"] == repeat.json()["items"]
+
+
+def test_event_type_comma_with_unknown_member_is_422(client, seed):
+    """`?event_type=public,foo` fails as a whole: the unknown member is not dropped."""
+    _seed_two(None, seed)
+    resp = client.get("/api/site/events", params={**BASE, "event_type": "public,foo"})
     assert resp.status_code == 422, resp.text
     assert resp.json()["error"]["code"] == "invalid_parameter"
 
 
+def test_event_type_empty_value_is_422(client, seed):
+    """`?event_type=` (and a trailing comma) is an empty member, hence 422."""
+    _seed_two(None, seed)
+    for raw in ("", "public,", ",member_only"):
+        resp = client.get("/api/site/events", params={**BASE, "event_type": raw})
+        assert resp.status_code == 422, (raw, resp.text)
+        assert resp.json()["error"]["code"] == "invalid_parameter"
+
+
 def test_event_type_space_is_422(client, seed):
-    """`?event_type=public%20member_only` is likewise a single unknown value."""
+    """`?event_type=public member_only` is one unknown value, not a silent pair."""
     _seed_two(None, seed)
     resp = client.get("/api/site/events", params={**BASE, "event_type": "public member_only"})
     assert resp.status_code == 422, resp.text
@@ -45,7 +73,7 @@ def test_event_type_space_is_422(client, seed):
 
 
 def test_event_type_single_value_still_works(client, seed):
-    """A single repeated occurrence behaves like a plain scalar filter."""
+    """A single value behaves like a plain scalar filter."""
     _seed_two(None, seed)
     resp = client.get("/api/site/events", params={**BASE, "event_type": "member_only"})
     assert resp.status_code == 200

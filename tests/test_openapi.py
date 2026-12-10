@@ -42,10 +42,10 @@ def test_list_operation_parameters():
     by_name = {p["name"]: p for p in operation["parameters"]}
     event_type_schema = by_name["event_type"]["schema"]["anyOf"][0]
     assert event_type_schema["type"] == "array"
-    # The filter enum is the query-facing one: closed_door is storable but not filterable.
-    assert event_type_schema["items"]["$ref"].endswith("/QueryEventType")
-    query_enum = _schema()["components"]["schemas"]["QueryEventType"]
-    assert query_enum["enum"] == ["public", "member_only"]
+    # `event_type` is documented as a plain string array: the route splits commas and rejects
+    # anything that is not public / member_only, so closed_door is storable but not filterable.
+    assert event_type_schema["items"] == {"type": "string"}
+    assert "public / member_only" in by_name["event_type"]["description"]
     assert by_name["view"]["schema"]["enum"] == ["calendar", "list"]
     assert by_name["view"]["schema"]["default"] == "calendar"
     assert by_name["page_size"]["schema"]["default"] == 10
