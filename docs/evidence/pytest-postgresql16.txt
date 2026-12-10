@@ -5,16 +5,17 @@ rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 80 items
+collected 84 items
 
 tests\test_calendar_view.py ......                                       [  7%]
-tests\test_event_detail.py ............                                  [ 22%]
-tests\test_event_type_param.py ....                                      [ 27%]
-tests\test_list_view.py ...........                                      [ 41%]
-tests\test_migration.py ...                                              [ 45%]
-tests\test_month_window.py ....................                          [ 70%]
-tests\test_openapi.py ....                                               [ 75%]
-tests\test_service_rules.py ...                                          [ 78%]
+tests\test_closed_door_404.py ....                                       [ 11%]
+tests\test_event_detail.py ............                                  [ 26%]
+tests\test_event_type_param.py ....                                      [ 30%]
+tests\test_list_view.py ...........                                      [ 44%]
+tests\test_migration.py ...                                              [ 47%]
+tests\test_month_window.py ....................                          [ 71%]
+tests\test_openapi.py ....                                               [ 76%]
+tests\test_service_rules.py ...                                          [ 79%]
 tests\test_sqlite_constraints.py sssss                                   [ 85%]
 tests\test_tenant_scope.py ......                                        [ 92%]
 tests\test_time_format.py ....s.                                         [100%]
@@ -32,7 +33,7 @@ SKIPPED [1] tests\test_sqlite_constraints.py:73: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:82: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:91: SQLite-only migration check
 SKIPPED [1] tests\test_time_format.py:79: PostgreSQL timestamptz always returns an aware datetime
-================== 74 passed, 6 skipped, 1 warning in 5.67s ===================
+================== 78 passed, 6 skipped, 1 warning in 2.54s ===================
 
 EXIT=0
 

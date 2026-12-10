@@ -21,7 +21,7 @@ app/
   service.py  查询层：过滤、日历分组、分页、capacity_status 覆盖、按 id 取行
   main.py     FastAPI 应用工厂、两个路由、统一错误处理
 alembic/      迁移（upgrade 建表 + PG 原生枚举，downgrade 反向清理）
-tests/        pytest：月份窗口、日历视图、列表分页、event_type 参数写法、详情、时间格式、服务规则、租户范围、
+tests/        pytest：月份窗口、日历视图、列表分页、event_type 参数写法、详情、闭门会/会员专享 404、时间格式、服务规则、租户范围、
               SQLite CHECK 约束、OpenAPI、迁移
 docs/openapi.json     导出的 OpenAPI 3.1 文档
 docs/evidence/*.txt   真实运行记录（命令 + 原始输出 + EXIT=）
@@ -63,9 +63,9 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）：79 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
+# SQLite 档（默认，无外部依赖）：83 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
-# 实测 74 passed, 6 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
+# 实测 78 passed, 6 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -89,7 +89,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；
   日历视图不分页，返回整月。
-- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法一律 `404`；闭门会不进入读模型，因此其 id 同样 `404`。
+- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法一律 `404`。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；闭门会不进读模型——模型的 CHECK / PostgreSQL 原生枚举只允许 `public` / `member_only`，所以闭门会根本没有行，其 id 必然是 `404`（`tests/test_closed_door_404.py` 四条用例从两侧钉住：闭门会原始 INSERT 被库拒绝、随机 UUID 404、软删行 404、`member_only` 详情 200）。
 - `capacity_status`：`end_at` 已过的活动一律返回 `ended`（不信任同步列的旧值）。
 - 所有时间字段为带偏移的 ISO 8601，固定 `+08:00`。
 - 错误信封统一为 `{"error": {"code": ..., "message": ...}}`。

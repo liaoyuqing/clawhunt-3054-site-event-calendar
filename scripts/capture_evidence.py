@@ -51,12 +51,15 @@ def main() -> int:
         record("pytest-sqlite.txt", PYTEST, drop=PG_ENV),
         record("pytest-sqlite-verbose.txt", PYTEST[:2] + ["-v"] + PYTEST[2:], drop=PG_ENV),
         record("export-openapi.txt", ["scripts/export_openapi.py"]),
+        # AC3: closed-door ids have no row in the view, so they are plain 404s (both profiles).
+        record("pytest-closed-door-sqlite.txt", PYTEST[:2] + ["-v", "tests/test_closed_door_404.py"] + PYTEST[2:], drop=PG_ENV),
     ]
     if os.environ.get("SITE_EVENT_TEST_DATABASE_URL") and os.environ.get("SITE_EVENT_DATABASE_URL"):
         # the CLI and the smoke script read SITE_EVENT_DATABASE_URL, the suite reads SITE_EVENT_TEST_DATABASE_URL
         codes += [
             record("pytest-postgresql16.txt", PYTEST),
             record("pytest-postgresql16-verbose.txt", PYTEST[:2] + ["-v"] + PYTEST[2:]),
+            record("pytest-closed-door-postgresql16.txt", PYTEST[:2] + ["-v", "tests/test_closed_door_404.py"] + PYTEST[2:]),
             record("pg16-smoke.txt", ["scripts/pg_smoke.py"]),
             record("alembic-postgresql16.txt", ["-m", "alembic", "upgrade", "head"]),
             record("alembic-postgresql16-head.txt", ["-m", "alembic", "current"]),
