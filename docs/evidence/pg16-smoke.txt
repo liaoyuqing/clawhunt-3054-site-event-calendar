@@ -1,10 +1,4 @@
-﻿CMD: python scripts/pg_smoke.py
-INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-INFO  [alembic.runtime.migration] Will assume transactional DDL.
-INFO  [alembic.runtime.migration] Running upgrade  -> 20261210_0001, Create the site_event_view read model.
-INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-INFO  [alembic.runtime.migration] Will assume transactional DDL.
-INFO  [alembic.runtime.migration] Running downgrade 20261210_0001 -> , Create the site_event_view read model.
+PS> python scripts/pg_smoke.py
 server version: 16.2
 pgvector: ['plpgsql']
 alembic head: ['20261210_0001']
@@ -31,4 +25,11 @@ after downgrade: site_event_view tables = 0 enum types = 0
 alembic rows left: 0
 schema dropped: 0
 PG16 SMOKE: OK
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 20261210_0001, Create the site_event_view read model.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 20261210_0001 -> , Create the site_event_view read model.
+
 EXIT=0

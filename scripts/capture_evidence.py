@@ -51,6 +51,8 @@ def main() -> int:
         record("pytest-sqlite.txt", PYTEST, drop=PG_ENV),
         record("export-openapi.txt", ["scripts/export_openapi.py"]),
         # AC3: closed-door ids have no row in the view, so they are plain 404s (both profiles).
+        # offline reproduction script: self-contained SQLite copy, prints REPRO_OK
+        record("repro-sqlite.txt", ["repro.py"], drop=PG_ENV),
         record("pytest-closed-door-sqlite.txt", ["-m", "pytest", "-p", "no:cacheprovider", "-v", "tests/test_closed_door_404.py"], drop=PG_ENV),
     ]
     if os.environ.get("SITE_EVENT_TEST_DATABASE_URL") and os.environ.get("SITE_EVENT_DATABASE_URL"):

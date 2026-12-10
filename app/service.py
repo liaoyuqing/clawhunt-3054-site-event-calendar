@@ -45,9 +45,9 @@ def _event_types(values: list[str] | tuple[str, ...] | None) -> tuple[EventType,
 def _tag_patterns(tag: str) -> list[str]:
     """Portable exact-tag containment: look for the quoted tag inside the serialised JSON array."""
     escaped = tag.replace('\\', '\\\\').replace('"', '\\"').replace('%', '\\%').replace('_', '\\_')
-    # Quoting the term keeps `ai` from matching `aiot`; the comma after the closing quote keeps
-    # the match an exact element whenever the array holds more than one tag.
-    return ['["' + escaped + '"%', '%"' + escaped + '",%']
+    # Quoting the term keeps `ai` from matching `aiot`. The three shapes cover a quoted element in
+    # first ("ai",...), middle (...,"ai",...) and last (...,"ai"]) position of the serialised array.
+    return ['["' + escaped + '"%', '%"' + escaped + '",%', '%"' + escaped + '"]%']
 
 
 def capacity_status_of(event: SiteEventView, now: datetime | None = None) -> CapacityStatus:

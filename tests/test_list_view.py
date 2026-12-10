@@ -86,6 +86,29 @@ def test_industry_tag_filter(client, seed):
     assert empty["page"]["total"] == 0
 
 
+def test_industry_tag_matches_first_middle_and_last_position(client, seed):
+    """The tag is matched as a whole element wherever it sits in the array, on SQLite and PostgreSQL alike."""
+    seed(day=8, hour=9, industry_tags=["ai", "biotech"], title="tag-first")
+    seed(day=8, hour=10, industry_tags=["biotech", "ai"], title="tag-last")
+    seed(day=8, hour=11, industry_tags=["biotech", "ai", "iot"], title="tag-middle")
+    seed(day=8, hour=12, industry_tags=["ai"], title="tag-single")
+    seed(day=8, hour=13, industry_tags=["aiot"], title="trap-single")
+    seed(day=8, hour=14, industry_tags=["x", "aiot"], title="trap-last")
+    body = client.get("/api/site/events", params={**BASE, "industry_tag": "ai"}).json()
+    assert [i["title"] for i in body["items"]] == [
+        "tag-first",
+        "tag-last",
+        "tag-middle",
+        "tag-single",
+    ]
+    assert body["page"]["total"] == 4
+    assert all("ai" in i["industry_tags"] for i in body["items"])
+    aiot = client.get("/api/site/events", params={**BASE, "industry_tag": "aiot"}).json()
+    assert [i["title"] for i in aiot["items"]] == ["trap-single", "trap-last"]
+    middle = client.get("/api/site/events", params={**BASE, "industry_tag": "iot"}).json()
+    assert [i["title"] for i in middle["items"]] == ["tag-middle"]
+
+
 def test_filters_combine(client, seed):
     from app.models import EventType
 

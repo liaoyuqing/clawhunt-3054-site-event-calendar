@@ -1,4 +1,5 @@
-﻿CMD: python repro.py
-REPRO_ITEMS 2
+PS> python repro.py
+REPRO_ITEMS 3
 REPRO_OK
-REPRO_EXIT=0
+
+EXIT=0
