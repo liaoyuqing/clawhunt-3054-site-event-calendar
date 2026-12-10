@@ -14,7 +14,7 @@ tests\test_closed_door_404.py .....                                      [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 5 passed, 1 warning in 0.13s =========================
+======================== 5 passed, 1 warning in 0.10s =========================
 
 EXIT=0
 

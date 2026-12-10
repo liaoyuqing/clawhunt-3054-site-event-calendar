@@ -19,8 +19,9 @@ from app.timeutil import BEIJING, month_bounds
 
 @dataclass(frozen=True)
 class EventFilters:
-    org_id: uuid.UUID
-    site_id: uuid.UUID
+    # `None` means single-tenant mode: the column filter is skipped instead of demanding a value.
+    org_id: uuid.UUID | None
+    site_id: uuid.UUID | None
     month: str
     event_types: tuple[EventType, ...] = ()
     industry_tag: str | None = None
@@ -47,9 +48,12 @@ def _tag_patterns(tag: str) -> list[str]:
     # Both serialisations quote every element: PostgreSQL jsonb renders `["ai", "fintech"]`, the SQLite
     # JSON column renders `["ai","fintech"]`. Requiring the surrounding quotes keeps `ai` away from
     # `aiot`, which a bare `%ai%` would catch. The three patterns cover an element in first
-    # (`["ai",`), middle (`,"ai",`) and last (`,"ai"]`) position; no backslash escaping is used, because
-    # `like()` would turn it into an escape the SQLite dialect does not declare.
-    return ['["' + tag + '"%', '%"' + tag + '",%', '%"' + tag + '"]%']
+    # (`["ai",`), middle (`,"ai",`) and last (`,"ai"]`) position.
+    # `\ % _` are LIKE metacharacters, so they are escaped and every pattern is compiled with an
+    # explicit `ESCAPE '\'` by `_stmt`. A literal backslash needs four backslashes here: JSON renders
+    # one `\` as the two characters `\\`, and each of those is itself escaped for LIKE.
+    escaped = tag.replace("\\", "\\\\\\\\").replace("%", "\\%").replace("_", "\\_")
+    return ['["' + escaped + '"%', '%"' + escaped + '",%', '%"' + escaped + '"]%']
 
 
 def capacity_status_of(event: SiteEventView, now: datetime | None = None) -> CapacityStatus:
@@ -68,19 +72,23 @@ def _stmt(filters: EventFilters):
     month_start, month_end = month_bounds(year, month_no)
     stmt = select(SiteEventView).where(
         SiteEventView.deleted_at.is_(None),
-        SiteEventView.org_id == filters.org_id,
-        SiteEventView.site_id == filters.site_id,
         SiteEventView.start_at >= month_start,
         SiteEventView.start_at < month_end,
         # Closed-door rows are stored but never listed, whatever the caller asks for.
         SiteEventView.event_type.in_(list(QUERYABLE_EVENT_TYPES)),
     )
+    if filters.org_id is not None:
+        stmt = stmt.where(SiteEventView.org_id == filters.org_id)
+    if filters.site_id is not None:
+        stmt = stmt.where(SiteEventView.site_id == filters.site_id)
     if filters.event_types:
         stmt = stmt.where(SiteEventView.event_type.in_(list(filters.event_types)))
     if filters.industry_tag:
         # Rendered JSON text, lower-cased once so the tag compares case-insensitively.
         tag_text = func.lower(cast(SiteEventView.industry_tags, String))
-        stmt = stmt.where(or_(*[tag_text.like(pattern) for pattern in _tag_patterns(filters.industry_tag)]))
+        stmt = stmt.where(
+            or_(*[tag_text.like(pattern, escape="\\") for pattern in _tag_patterns(filters.industry_tag)])
+        )
     return stmt
 
 
@@ -97,8 +105,8 @@ def _filters(org_id, site_id, month, event_types, industry_tag) -> EventFilters:
 def query_events(
     session: Session,
     *,
-    org_id: uuid.UUID,
-    site_id: uuid.UUID,
+    org_id: uuid.UUID | None,
+    site_id: uuid.UUID | None,
     month: str,
     event_types: list[str] | tuple[str, ...] | None = None,
     industry_tag: str | None = None,
@@ -120,8 +128,8 @@ def query_events(
 def query_all(
     session: Session,
     *,
-    org_id: uuid.UUID,
-    site_id: uuid.UUID,
+    org_id: uuid.UUID | None,
+    site_id: uuid.UUID | None,
     month: str,
     event_types: list[str] | tuple[str, ...] | None = None,
     industry_tag: str | None = None,

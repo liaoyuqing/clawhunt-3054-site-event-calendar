@@ -153,13 +153,24 @@ def resolve_tenant_optional(
     request_site: uuid.UUID | None,
     configured: tuple[str | None, str | None] | None = None,
 ) -> tuple[uuid.UUID, uuid.UUID] | None:
-    """Like `resolve_tenant` but `None` (no tenant filter) instead of 422 when nothing is named at all."""
+    """Like `resolve_tenant`, but an unnamed deployment tenant is not an error for the read endpoints.
+
+    A half-requested pair is still a 422 and a mismatching pair is still a 403, both raised upstream.
+    When nothing is named at all this returns `None` (single-tenant mode: no tenant filter); when the
+    deployment pinned only one of the two ids, that half is still applied so the filter never widens.
+    """
     try:
         return resolve_tenant(request_org, request_site, configured)
     except HTTPException as exc:
-        if exc.status_code == 422 and exc.detail["code"] == "tenant_required":
-            return None
-        raise
+        if exc.status_code != 422 or exc.detail["code"] != "tenant_required":
+            raise
+        org_raw, site_raw = configured if configured is not None else config.configured_tenant()
+        try:
+            org = request_org or (uuid.UUID(org_raw) if org_raw else None)
+            site = request_site or (uuid.UUID(site_raw) if site_raw else None)
+        except ValueError:
+            raise exc
+        return (org, site) if (org or site) else None
 
 
 def detail_tenant(
@@ -255,7 +266,9 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         """Filter by month / type / tag and group by date (calendar) or paginate (list)."""
         if page_size < 1 or page_size > MAX_PAGE_SIZE:
             return _error(422, "page_size_out_of_range", f"page_size must be between 1 and {MAX_PAGE_SIZE}")
-        tenant_org, tenant_site = resolve_tenant(org_id, site_id, getattr(request.app.state, "tenant", None))
+        # No tenant parameter and no deployment tenant means single-tenant mode: no tenant filter.
+        tenant = resolve_tenant_optional(org_id, site_id, getattr(request.app.state, "tenant", None))
+        tenant_org, tenant_site = tenant or (None, None)
         chosen_month = resolve_month(month)
         types = _event_types(event_type) or None
 

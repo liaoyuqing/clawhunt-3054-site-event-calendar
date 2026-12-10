@@ -5,20 +5,22 @@ rootdir: <repo>
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 98 items
+collected 105 items
 
-tests\test_calendar_view.py ......                                       [  6%]
-tests\test_closed_door_404.py .....                                      [ 11%]
-tests\test_detail_tenant_scope.py .....                                  [ 16%]
-tests\test_event_detail.py ............                                  [ 28%]
-tests\test_event_type_param.py .......                                   [ 35%]
-tests\test_list_view.py ..............                                   [ 50%]
-tests\test_migration.py ...                                              [ 53%]
-tests\test_month_window.py ....................                          [ 73%]
-tests\test_openapi.py ....                                               [ 77%]
-tests\test_service_rules.py ...                                          [ 80%]
-tests\test_sqlite_constraints.py ssssss                                  [ 86%]
-tests\test_tenant_scope.py .......                                       [ 93%]
+tests\test_calendar_view.py ......                                       [  5%]
+tests\test_closed_door_404.py .....                                      [ 10%]
+tests\test_detail_tenant_scope.py .....                                  [ 15%]
+tests\test_event_detail.py ............                                  [ 26%]
+tests\test_event_type_param.py .......                                   [ 33%]
+tests\test_industry_tag_escaping.py ....                                 [ 37%]
+tests\test_list_single_tenant_defaults.py ...                            [ 40%]
+tests\test_list_view.py ..............                                   [ 53%]
+tests\test_migration.py ...                                              [ 56%]
+tests\test_month_window.py ....................                          [ 75%]
+tests\test_openapi.py ....                                               [ 79%]
+tests\test_service_rules.py ...                                          [ 81%]
+tests\test_sqlite_constraints.py ssssss                                  [ 87%]
+tests\test_tenant_scope.py .......                                       [ 94%]
 tests\test_time_format.py ....s.                                         [100%]
 
 ============================== warnings summary ===============================
@@ -35,7 +37,7 @@ SKIPPED [1] tests\test_sqlite_constraints.py:88: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:97: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:106: SQLite-only migration check
 SKIPPED [1] tests\test_time_format.py:79: PostgreSQL timestamptz always returns an aware datetime
-================== 91 passed, 7 skipped, 1 warning in 2.22s ===================
+================== 98 passed, 7 skipped, 1 warning in 2.43s ===================
 
 EXIT=0
 

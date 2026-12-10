@@ -109,8 +109,8 @@ def test_industry_tag_matches_first_middle_and_last_position(client, seed):
     assert [i["title"] for i in middle["items"]] == ["tag-middle"]
 
 
-def test_industry_tag_wildcard_characters_still_match_literal_tags(client, seed):
-    """`%` and `_` stay LIKE wildcards inside the pattern, and the quoted element keeps them scoped to tags."""
+def test_industry_tag_wildcard_characters_match_literally(client, seed):
+    """`%` and `_` are escaped, so a tag containing them only ever matches that exact tag."""
     seed(day=9, hour=9, industry_tags=["ai", "biotech"], title="plain-1")
     seed(day=9, hour=10, industry_tags=["fintech"], title="plain-2")
     seed(day=9, hour=11, industry_tags=["a_b"], title="underscore")
@@ -118,13 +118,10 @@ def test_industry_tag_wildcard_characters_still_match_literal_tags(client, seed)
     percent = client.get("/api/site/events", params={**BASE, "industry_tag": "100%"}).json()
     assert [i["title"] for i in percent["items"]] == ["percent"]
     underscore = client.get("/api/site/events", params={**BASE, "industry_tag": "a_b"}).json()
-    assert "underscore" in [i["title"] for i in underscore["items"]]
-    # A bare `%` is a LIKE wildcard, but it still has to sit between the two quotes of an element, so it
-    # answers every event carrying at least one tag and never reaches an untagged-looking query string.
-    every_tagged = client.get("/api/site/events", params={**BASE, "industry_tag": "%"}).json()
-    assert [i["title"] for i in every_tagged["items"]] == ["plain-1", "plain-2", "underscore", "percent"]
-    untagged = client.get("/api/site/events", params={**BASE, "industry_tag": "_"}).json()
-    assert untagged["page"]["total"] == 0
+    assert [i["title"] for i in underscore["items"]] == ["underscore"]
+    # A bare wildcard is escaped too: it names a tag that no row carries, so it matches nothing.
+    assert client.get("/api/site/events", params={**BASE, "industry_tag": "%"}).json()["page"]["total"] == 0
+    assert client.get("/api/site/events", params={**BASE, "industry_tag": "_"}).json()["page"]["total"] == 0
 
 
 def test_industry_tag_keeps_ai_away_from_aiot_at_every_position(client, seed):

@@ -1,9 +1,9 @@
 """Tenant scope: the website API only ever serves the tenant its deployment is configured for.
 
-Contract (see `app/main.py` resolve_tenant):
+Contract (see `app/main.py` resolve_tenant / resolve_tenant_optional):
   * no org_id/site_id query parameter  -> use the configured tenant (SITE_ORG_ID / SITE_SITE_ID)
   * parameter present but different    -> 403 tenant_mismatch, never a cross-tenant read
-  * no parameter and no configuration  -> 422 tenant_required
+  * no parameter and no configuration  -> single-tenant mode, no tenant filter (200)
 """
 
 from __future__ import annotations
@@ -39,13 +39,14 @@ def test_tenant_mismatch_is_403(client, seed):
     assert other_site.json()["error"]["code"] == "tenant_mismatch"
 
 
-def test_missing_tenant_configuration_is_422(make_client, seed):
-    """An unconfigured deployment cannot guess a tenant: 422 tenant_required, nothing leaks."""
-    seed(day=5)
+def test_missing_tenant_configuration_is_single_tenant_mode(make_client, seed):
+    """Nothing configured and nothing requested: single-tenant mode, so no tenant filter and a 200."""
+    seed(day=5, title="本租户活动")
+    seed(day=5, hour=11, org_id=OTHER_ORG, site_id=OTHER_SITE, title="别的租户活动")
     with make_client((None, None)) as bare:
-        resp = bare.get("/api/site/events", params=month_only)
-        assert resp.status_code == 422, resp.text
-        assert resp.json()["error"]["code"] == "tenant_required"
+        resp = bare.get("/api/site/events", params={**month_only, "view": "list"})
+        assert resp.status_code == 200, resp.text
+        assert [item["title"] for item in resp.json()["items"]] == ["本租户活动", "别的租户活动"]
 
 
 def test_explicit_matching_parameters_still_work(client, seed):
@@ -60,9 +61,10 @@ def test_partial_configuration_still_uses_the_explicit_value(make_client, seed):
     """Configuration may pin only one id; the request still has to carry the whole pair."""
     seed(day=5, title="本租户活动")
     with make_client((str(ORG), None)) as partial:
-        missing = partial.get("/api/site/events", params=month_only)
-        assert missing.status_code == 422
-        assert missing.json()["error"]["code"] == "tenant_required"
+        # Nothing requested: the pinned org still filters, the unpinned site is left open.
+        missing = partial.get("/api/site/events", params={**month_only, "view": "list"})
+        assert missing.status_code == 200, missing.text
+        assert [item["title"] for item in missing.json()["items"]] == ["本租户活动"]
         half = partial.get("/api/site/events", params={**month_only, "site_id": str(SITE), "view": "list"})
         assert half.status_code == 422
         assert half.json()["error"]["code"] == "invalid_parameter"
