@@ -35,8 +35,10 @@ def test_list_operation_parameters():
         "page",
         "page_size",
     ]
+    # The tenant ids are optional query parameters: the deployment pins the tenant through
+    # SITE_ORG_ID / SITE_SITE_ID, so no request parameter is mandatory.
     required = {p["name"] for p in operation["parameters"] if p.get("required")}
-    assert required == {"org_id", "site_id"}
+    assert required == set()
     by_name = {p["name"]: p for p in operation["parameters"]}
     event_type_schema = by_name["event_type"]["schema"]["anyOf"][0]
     assert event_type_schema["type"] == "array"
@@ -45,7 +47,7 @@ def test_list_operation_parameters():
     assert by_name["view"]["schema"]["default"] == "calendar"
     assert by_name["page_size"]["schema"]["default"] == 10
     assert by_name["month"]["schema"]["anyOf"][0]["type"] == "string"
-    assert "422" in operation["responses"]
+    assert {"200", "403", "422"} <= set(operation["responses"])
 
 
 def test_detail_operation_and_404():

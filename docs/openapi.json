@@ -343,27 +343,41 @@
         "operationId": "list_site_events",
         "parameters": [
           {
-            "description": "Tenant id",
+            "description": "Optional; must match SITE_ORG_ID when both are set",
             "in": "query",
             "name": "org_id",
-            "required": true,
+            "required": false,
             "schema": {
-              "description": "Tenant id",
-              "format": "uuid",
-              "title": "Org Id",
-              "type": "string"
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional; must match SITE_ORG_ID when both are set",
+              "title": "Org Id"
             }
           },
           {
-            "description": "Space (site) id",
+            "description": "Optional; must match SITE_SITE_ID when both are set",
             "in": "query",
             "name": "site_id",
-            "required": true,
+            "required": false,
             "schema": {
-              "description": "Space (site) id",
-              "format": "uuid",
-              "title": "Site Id",
-              "type": "string"
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional; must match SITE_SITE_ID when both are set",
+              "title": "Site Id"
             }
           },
           {
@@ -484,6 +498,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "tenant mismatch"
           },
           "422": {
             "content": {

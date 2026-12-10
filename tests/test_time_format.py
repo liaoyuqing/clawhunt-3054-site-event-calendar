@@ -68,8 +68,15 @@ def test_utc_stored_values_are_converted_to_beijing(client, seed, engine):
     assert body["end_at"] == "2032-03-01T10:30:00+08:00"
 
 
-def test_naive_stored_values_are_read_as_beijing(client, seed):
-    """SQLite returns naive datetimes; they are interpreted as Beijing wall-clock time."""
+def test_naive_stored_values_are_read_as_beijing(client, seed, engine):
+    """SQLite returns naive datetimes; they are interpreted as Beijing wall-clock time.
+
+    Only SQLite hands back naive values: PostgreSQL timestamptz always returns an aware value in the
+    server session time zone, so on PostgreSQL this row is a real instant and the offset conversion
+    is what test_utc_stored_values_are_converted_to_beijing already asserts.
+    """
+    if engine.dialect.name != "sqlite":
+        pytest.skip("PostgreSQL timestamptz always returns an aware datetime")
     naive = datetime(2032, 3, 2, 18, 45)
     row = seed(month=month_at(12), start_at_override=naive, end_at_override=naive + timedelta(hours=2))
     body = client.get(f"/api/site/events/{row.id}").json()

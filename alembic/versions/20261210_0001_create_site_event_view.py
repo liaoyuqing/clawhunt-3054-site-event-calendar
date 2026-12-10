@@ -59,6 +59,12 @@ def upgrade() -> None:
         sa.Column("mini_program_path", sa.String(300), nullable=True),
         sa.Column("synced_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("org_id", "site_id", "event_id", name="uq_site_event_view_org_site_event"),
+        # Same guarantee as the ORM's Enum(create_constraint=True): on SQLite (and any other
+        # non-postgres dialect) the enum columns carry a table-level CHECK constraint.
+        sa.CheckConstraint("event_type IN ('public', 'member_only')", name="site_event_type"),
+        sa.CheckConstraint(
+            "capacity_status IN ('open', 'few_left', 'full', 'ended')", name="site_event_capacity"
+        ),
     )
     op.create_index("ix_site_event_view_month", "site_event_view", ["org_id", "site_id", "start_at"])
     op.create_index("ix_site_event_view_type", "site_event_view", ["event_type"])
@@ -71,22 +77,14 @@ def upgrade() -> None:
                 f"USING {column}::text::{type_name}"
             )
     else:
-        # SQLite has no native enums; CHECK constraints give the same guarantee.
-        for column, values in (("event_type", EVENT_TYPES), ("capacity_status", CAPACITY_STATES)):
-            literals = ", ".join(f"'{v}'" for v in values)
-            op.execute(
-                f"CREATE TRIGGER ck_{column} BEFORE INSERT ON site_event_view "
-                f"WHEN NEW.{column} NOT IN ({literals}) "
-                f"BEGIN SELECT RAISE(ABORT, 'invalid {column}'); END"
-            )
+        # SQLite has no native enums; the CHECK constraints declared on the table above give the
+        # same guarantee (they are rendered into the CREATE TABLE statement of this dialect).
+        pass
 
 
 def downgrade() -> None:
     bind = op.get_bind()
     dialect = bind.dialect.name
-    if dialect != "postgresql":
-        for column in ("event_type", "capacity_status"):
-            op.execute(f"DROP TRIGGER IF EXISTS ck_{column}")
     op.drop_index("ix_site_event_view_type", table_name="site_event_view")
     op.drop_index("ix_site_event_view_month", table_name="site_event_view")
     op.drop_table("site_event_view")

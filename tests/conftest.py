@@ -28,6 +28,12 @@ def month_at(offset: int) -> str:
     return f"{index // 12:04d}-{index % 12 + 1:02d}"
 
 
+ORG = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000001")
+SITE = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000002")
+OTHER_SITE = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000003")
+OTHER_ORG = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000004")
+
+
 @pytest.fixture(scope="session")
 def engine():
     url = os.environ.get("SITE_EVENT_TEST_DATABASE_URL", "sqlite+pysqlite:///:memory:")
@@ -67,9 +73,6 @@ def engine():
     eng.dispose()
 
 
-ORG = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000001")
-SITE = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000002")
-OTHER_SITE = uuid.UUID("3f1c9b1e-0000-4000-8000-000000000003")
 
 
 def _row(**kw) -> SiteEventView:
@@ -125,9 +128,23 @@ def db(session_factory):
 
 @pytest.fixture()
 def client(engine, session_factory, db):
+    """HTTP client whose deployment is pinned to the ORG / SITE tenant (as production would be)."""
     app = create_app(engine=engine, session_factory=session_factory)
+    app.state.tenant = (str(ORG), str(SITE))
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture()
+def make_client(engine, session_factory, db):
+    """Build an extra client for a specific deployment configuration (env-style tenant tuple)."""
+
+    def _make(tenant):
+        app = create_app(engine=engine, session_factory=session_factory)
+        app.state.tenant = tenant
+        return TestClient(app)
+
+    return _make
 
 
 @pytest.fixture()

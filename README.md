@@ -13,7 +13,7 @@ PostgreSQL 16 实测档见下文。
 
 ```
 app/
-  config.py   环境变量读取（数据库 URL、小程序链接 base/path）
+  config.py   环境变量读取（数据库 URL、小程序链接 base/path、站点租户 SITE_ORG_ID/SITE_SITE_ID）
   db.py       engine / session 工厂 / DeclarativeBase
   models.py   site_event_view 读模型（20 列、2 个枚举、唯一约束与索引）
   timeutil.py 北京时间（+08:00）工具：iso_beijing、month_bounds
@@ -21,7 +21,8 @@ app/
   service.py  查询层：过滤、日历分组、分页、capacity_status 覆盖、按 id 取行
   main.py     FastAPI 应用工厂、两个路由、统一错误处理
 alembic/      迁移（upgrade 建表 + PG 原生枚举，downgrade 反向清理）
-tests/        pytest：月份窗口、日历视图、列表分页、event_type 参数写法、详情、时间格式、服务规则、OpenAPI、迁移
+tests/        pytest：月份窗口、日历视图、列表分页、event_type 参数写法、详情、时间格式、服务规则、租户范围、
+              SQLite CHECK 约束、OpenAPI、迁移
 docs/openapi.json     导出的 OpenAPI 3.1 文档
 docs/evidence/*.txt   真实运行记录（命令 + 原始输出 + EXIT=）
 scripts/export_openapi.py 导出 openapi.json
@@ -42,6 +43,8 @@ python -m venv .venv
 | 变量 | 说明 |
 | --- | --- |
 | `SITE_EVENT_DATABASE_URL` | 读模型库连接串（PostgreSQL：`postgresql+psycopg://…`） |
+| `SITE_ORG_ID` | 本部署所属组织的 UUID；请求不带 `org_id` 时用它，带了但不一致返回 403 |
+| `SITE_SITE_ID` | 本部署所属站点的 UUID；请求不带 `site_id` 时用它，带了但不一致返回 403 |
 | `MINI_PROGRAM_LINK_BASE` | 小程序链接 base；不设则详情 `mini_program_link` 为 `null` |
 | `MINI_PROGRAM_LINK_PATH` | 默认 `/pages/events/detail?event_id={event_id}` |
 | `SITE_EVENT_TEST_DATABASE_URL` | 仅测试用；设置后 pytest 在 PostgreSQL 上跑（每个测试进程一个独立 schema，跑完即删） |
@@ -60,10 +63,9 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）：68 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
-.venv\Scripts\python.exe -m pytest -p no:cacheprovider
-
+# SQLite 档（默认，无外部依赖）：79 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
+# 实测 74 passed, 6 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -80,6 +82,9 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
   格式非法返回 `422`（`invalid_month_format`）。
 - `event_type`：**可重复传参**实现多选（`?event_type=public&event_type=member_only`，FastAPI 默认语义）；
   逗号 / 空格分隔不被拆分，与未知枚举值一样返回 `422`（`invalid_parameter`）——刻意严格，不静默兼容。
+- 租户范围：`org_id` / `site_id` 是**可选**的对照参数（不属于本单需求列出的筛选参数）。不带时用环境变量
+  `SITE_ORG_ID` / `SITE_SITE_ID`；带了但不等于配置值返回 `403 tenant_mismatch`（防止跨租户枚举）；
+  两边都没有返回 `422 tenant_required`。查询始终同时按 org_id + site_id 精确过滤。
 - `industry_tag`：对 JSON 数组做「引号内精确匹配」（`ai` 不会命中 `aiot`），大小写不敏感。
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；

@@ -5,17 +5,19 @@ rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 69 items
+collected 80 items
 
-tests\test_calendar_view.py ......                                       [  8%]
-tests\test_event_detail.py ............                                  [ 26%]
-tests\test_event_type_param.py ....                                      [ 31%]
-tests\test_list_view.py ...........                                      [ 47%]
-tests\test_migration.py ...                                              [ 52%]
-tests\test_month_window.py ....................                          [ 81%]
-tests\test_openapi.py ....                                               [ 86%]
-tests\test_service_rules.py ...                                          [ 91%]
-tests\test_time_format.py ......                                         [100%]
+tests\test_calendar_view.py ......                                       [  7%]
+tests\test_event_detail.py ............                                  [ 22%]
+tests\test_event_type_param.py ....                                      [ 27%]
+tests\test_list_view.py ...........                                      [ 41%]
+tests\test_migration.py ...                                              [ 45%]
+tests\test_month_window.py ....................                          [ 70%]
+tests\test_openapi.py ....                                               [ 75%]
+tests\test_service_rules.py ...                                          [ 78%]
+tests\test_sqlite_constraints.py sssss                                   [ 85%]
+tests\test_tenant_scope.py ......                                        [ 92%]
+tests\test_time_format.py ....s.                                         [100%]
 
 ============================== warnings summary ===============================
 ..\.venv-fresh\Lib\site-packages\starlette\testclient.py:40
@@ -23,7 +25,14 @@ tests\test_time_format.py ......                                         [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 69 passed, 1 warning in 46.19s ========================
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_sqlite_constraints.py:55: SQLite-only DDL check; PostgreSQL uses native enum types
+SKIPPED [1] tests\test_sqlite_constraints.py:64: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:73: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:82: SQLite-only constraint check
+SKIPPED [1] tests\test_sqlite_constraints.py:91: SQLite-only migration check
+SKIPPED [1] tests\test_time_format.py:79: PostgreSQL timestamptz always returns an aware datetime
+================== 74 passed, 6 skipped, 1 warning in 5.67s ===================
 
 EXIT=0
 

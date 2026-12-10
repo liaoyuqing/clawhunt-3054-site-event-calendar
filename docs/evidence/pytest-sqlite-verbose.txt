@@ -1,0 +1,102 @@
+PS> python -m pytest -v -p no:cacheprovider --tb=no -rs -o addopts=
+============================= test session starts =============================
+platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-5\delivery\work\3054\.venv-fresh\Scripts\python.exe
+rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 80 items
+
+tests/test_calendar_view.py::test_calendar_groups_same_day_and_sorts_by_start_time PASSED [  1%]
+tests/test_calendar_view.py::test_calendar_date_keys_are_beijing_dates PASSED [  2%]
+tests/test_calendar_view.py::test_calendar_empty_month_returns_empty_map PASSED [  3%]
+tests/test_calendar_view.py::test_calendar_ignores_pagination PASSED     [  5%]
+tests/test_calendar_view.py::test_calendar_excludes_soft_deleted_and_other_sites PASSED [  6%]
+tests/test_calendar_view.py::test_calendar_same_start_time_is_stable PASSED [  7%]
+tests/test_event_detail.py::test_detail_returns_11_business_fields_plus_link PASSED [  8%]
+tests/test_event_detail.py::test_mini_program_link_is_null_when_module_provides_none PASSED [ 10%]
+tests/test_event_detail.py::test_mini_program_link_uses_env_base PASSED  [ 11%]
+tests/test_event_detail.py::test_finished_event_is_ended_whatever_the_synced_column_says PASSED [ 12%]
+tests/test_event_detail.py::test_finished_event_is_ended_in_calendar_view PASSED [ 13%]
+tests/test_event_detail.py::test_upcoming_event_keeps_synced_capacity_status PASSED [ 15%]
+tests/test_event_detail.py::test_event_ending_now_is_ended PASSED        [ 16%]
+tests/test_event_detail.py::test_unknown_id_returns_404 PASSED           [ 17%]
+tests/test_event_detail.py::test_malformed_id_returns_404 PASSED         [ 18%]
+tests/test_event_detail.py::test_soft_deleted_event_id_returns_404 PASSED [ 20%]
+tests/test_event_detail.py::test_closed_door_event_id_returns_404_and_cannot_be_stored PASSED [ 21%]
+tests/test_event_detail.py::test_member_only_event_detail PASSED         [ 22%]
+tests/test_event_type_param.py::test_event_type_repeated_param_returns_both PASSED [ 23%]
+tests/test_event_type_param.py::test_event_type_comma_is_422 PASSED      [ 25%]
+tests/test_event_type_param.py::test_event_type_space_is_422 PASSED      [ 26%]
+tests/test_event_type_param.py::test_event_type_single_value_still_works PASSED [ 27%]
+tests/test_list_view.py::test_page_size_defaults_to_10 PASSED            [ 28%]
+tests/test_list_view.py::test_page_size_30_is_accepted PASSED            [ 30%]
+tests/test_list_view.py::test_page_size_31_is_rejected_with_422 PASSED   [ 31%]
+tests/test_list_view.py::test_page_size_zero_is_rejected_with_422 PASSED [ 32%]
+tests/test_list_view.py::test_page_zero_is_rejected_with_422 PASSED      [ 33%]
+tests/test_list_view.py::test_list_pages_are_disjoint_and_ordered PASSED [ 35%]
+tests/test_list_view.py::test_event_type_can_be_selected_multiple_times PASSED [ 36%]
+tests/test_list_view.py::test_unknown_event_type_is_rejected PASSED      [ 37%]
+tests/test_list_view.py::test_industry_tag_filter PASSED                 [ 38%]
+tests/test_list_view.py::test_filters_combine PASSED                     [ 40%]
+tests/test_list_view.py::test_list_view_shape_has_no_case_detail PASSED  [ 41%]
+tests/test_migration.py::test_upgrade_downgrade_roundtrip PASSED         [ 42%]
+tests/test_migration.py::test_migration_rejects_closed_door_at_database_level PASSED [ 43%]
+tests/test_migration.py::test_migration_matches_orm_metadata PASSED      [ 45%]
+tests/test_month_window.py::test_month_defaults_to_current_month PASSED  [ 46%]
+tests/test_month_window.py::test_boundary_months_are_queryable[-6] PASSED [ 47%]
+tests/test_month_window.py::test_boundary_months_are_queryable[12] PASSED [ 48%]
+tests/test_month_window.py::test_months_outside_window_return_422_list_view[-7_0] PASSED [ 50%]
+tests/test_month_window.py::test_months_outside_window_return_422_list_view[13] PASSED [ 51%]
+tests/test_month_window.py::test_months_outside_window_return_422_list_view[-12] PASSED [ 52%]
+tests/test_month_window.py::test_months_outside_window_return_422_list_view[24] PASSED [ 53%]
+tests/test_month_window.py::test_months_outside_window_return_422_list_view[-7_1] PASSED [ 55%]
+tests/test_month_window.py::test_months_outside_window_return_422_list_view[100] PASSED [ 56%]
+tests/test_month_window.py::test_months_outside_window_return_422_calendar_view[-7] PASSED [ 57%]
+tests/test_month_window.py::test_months_outside_window_return_422_calendar_view[13] PASSED [ 58%]
+tests/test_month_window.py::test_malformed_month_returns_422[2024-13] PASSED [ 60%]
+tests/test_month_window.py::test_malformed_month_returns_422[2024-00] PASSED [ 61%]
+tests/test_month_window.py::test_malformed_month_returns_422[202401] PASSED [ 62%]
+tests/test_month_window.py::test_malformed_month_returns_422[2024-1] PASSED [ 63%]
+tests/test_month_window.py::test_malformed_month_returns_422[abc] PASSED [ 65%]
+tests/test_month_window.py::test_malformed_month_returns_422[2024/01] PASSED [ 66%]
+tests/test_month_window.py::test_resolve_month_accepts_boundaries_with_explicit_today PASSED [ 67%]
+tests/test_month_window.py::test_year_boundary_rollover PASSED           [ 68%]
+tests/test_month_window.py::test_month_filter_only_returns_that_month PASSED [ 70%]
+tests/test_openapi.py::test_paths_are_documented PASSED                  [ 71%]
+tests/test_openapi.py::test_list_operation_parameters PASSED             [ 72%]
+tests/test_openapi.py::test_detail_operation_and_404 PASSED              [ 73%]
+tests/test_openapi.py::test_openapi_json_file_matches_app PASSED         [ 75%]
+tests/test_service_rules.py::test_default_month_uses_beijing_clock PASSED [ 76%]
+tests/test_service_rules.py::test_group_by_date_sorts_within_a_day PASSED [ 77%]
+tests/test_service_rules.py::test_capacity_status_override_needs_passed_end_time PASSED [ 78%]
+tests/test_sqlite_constraints.py::test_ddl_contains_enum_check_constraints PASSED [ 80%]
+tests/test_sqlite_constraints.py::test_closed_door_event_type_is_rejected_by_the_database PASSED [ 81%]
+tests/test_sqlite_constraints.py::test_unknown_capacity_status_is_rejected_by_the_database PASSED [ 82%]
+tests/test_sqlite_constraints.py::test_valid_raw_row_is_accepted PASSED  [ 83%]
+tests/test_sqlite_constraints.py::test_alembic_migration_adds_the_same_checks_on_sqlite PASSED [ 85%]
+tests/test_tenant_scope.py::test_omitted_tenant_parameters_use_the_configured_tenant PASSED [ 86%]
+tests/test_tenant_scope.py::test_tenant_mismatch_is_403 PASSED           [ 87%]
+tests/test_tenant_scope.py::test_missing_tenant_configuration_is_422 PASSED [ 88%]
+tests/test_tenant_scope.py::test_explicit_matching_parameters_still_work PASSED [ 90%]
+tests/test_tenant_scope.py::test_partial_configuration_still_uses_the_explicit_value PASSED [ 91%]
+tests/test_tenant_scope.py::test_detail_is_not_scoped_by_query_parameters PASSED [ 92%]
+tests/test_time_format.py::test_detail_times_end_with_plus_08 PASSED     [ 93%]
+tests/test_time_format.py::test_calendar_times_end_with_plus_08 PASSED   [ 95%]
+tests/test_time_format.py::test_list_times_end_with_plus_08 PASSED       [ 96%]
+tests/test_time_format.py::test_utc_stored_values_are_converted_to_beijing SKIPPED [ 97%]
+tests/test_time_format.py::test_naive_stored_values_are_read_as_beijing PASSED [ 98%]
+tests/test_time_format.py::test_iso_beijing_helper PASSED                [100%]
+
+============================== warnings summary ===============================
+..\.venv-fresh\Lib\site-packages\starlette\testclient.py:40
+  E:\AI接单\Clawhunt-5\delivery\work\3054\.venv-fresh\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_time_format.py:63: SQLite stores naive datetimes; see test_naive_stored_values_are_read_as_beijing
+================== 79 passed, 1 skipped, 1 warning in 2.96s ===================
+
+EXIT=0
+

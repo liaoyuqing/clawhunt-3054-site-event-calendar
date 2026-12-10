@@ -1,6 +1,6 @@
 PS> python scripts/pg_smoke.py
-server version: 16.16
-pgvector: ['plpgsql', 'vector']
+server version: 16.2
+pgvector: ['plpgsql']
 alembic head: ['20261210_0001']
 tables: ['alembic_version', 'site_event_view']
 enum types: ['site_event_capacity', 'site_event_type']

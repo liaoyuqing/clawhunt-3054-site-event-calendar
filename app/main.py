@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app import service
+from app import config, service
 from app.db import make_engine, make_session_factory
 from app.models import EventType, SiteEventView
 from app.schemas import (
@@ -32,6 +32,7 @@ from app.schemas import (
 from app.timeutil import BEIJING
 
 ERROR_RESPONSES = {
+    403: {"description": "org_id / site_id does not match the tenant of this deployment"},
     404: {"description": "Event id not present in the read model"},
     422: {"description": "Invalid or out-of-window query parameter"},
 }
@@ -70,6 +71,46 @@ def resolve_month(raw: str | None, today: date | None = None) -> str:
     return value
 
 
+def resolve_tenant(
+    request_org: uuid.UUID | None,
+    request_site: uuid.UUID | None,
+    configured: tuple[str | None, str | None] | None = None,
+) -> tuple[uuid.UUID, uuid.UUID]:
+    """Pin every request to the tenant this deployment serves.
+
+    - neither id configured nor sent  -> 422 tenant_required (deployment misconfiguration)
+    - sent but different from config  -> 403 tenant_mismatch (no cross-tenant enumeration)
+    - anything else                   -> the configured / requested pair, used for exact filtering
+    """
+    org_raw, site_raw = configured if configured is not None else config.configured_tenant()
+    try:
+        configured_org = uuid.UUID(org_raw) if org_raw else None
+        configured_site = uuid.UUID(site_raw) if site_raw else None
+    except ValueError:
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "tenant_config_invalid", "message": "SITE_ORG_ID / SITE_SITE_ID must be UUIDs"},
+        )
+    if configured_org and request_org and request_org != configured_org:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "tenant_mismatch", "message": "org_id does not match the tenant of this deployment"},
+        )
+    if configured_site and request_site and request_site != configured_site:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "tenant_mismatch", "message": "site_id does not match the site of this deployment"},
+        )
+    org = request_org or configured_org
+    site = request_site or configured_site
+    if org is None or site is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "tenant_required", "message": "tenant is not configured; set SITE_ORG_ID / SITE_SITE_ID"},
+        )
+    return org, site
+
+
 def capacity_status_of(event: SiteEventView) -> str:
     """Finished events always report `ended`, whatever the synced column says."""
     return service.capacity_status_of(event).value
@@ -96,6 +137,7 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         version="1.0.0",
         description="Public read API over site_event_view (website module).",
     )
+    app.state.tenant = config.configured_tenant()
     app.state.engine = engine or make_engine()
     app.state.session_factory = session_factory or make_session_factory(app.state.engine)
 
@@ -123,12 +165,16 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         response_model=CalendarOut | ListOut,
         operation_id="list_site_events",
         summary="Calendar or paged list of the site events of one month",
-        responses={422: {"model": ErrorEnvelope, "description": "Invalid or out-of-window query parameter"}},
+        responses={
+            403: {"model": ErrorEnvelope, "description": "tenant mismatch"},
+            422: {"model": ErrorEnvelope, "description": "Invalid or out-of-window query parameter"},
+        },
     )
     def list_site_events(
-        org_id: Annotated[uuid.UUID, Query(description="Tenant id")],
-        site_id: Annotated[uuid.UUID, Query(description="Space (site) id")],
+        request: Request,
         session: Annotated[Session, Depends(get_session)],
+        org_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_ORG_ID when both are set")] = None,
+        site_id: Annotated[uuid.UUID | None, Query(description="Optional; must match SITE_SITE_ID when both are set")] = None,
         month: Annotated[str | None, Query(description="YYYY-MM; default current month; current -6 .. +12")] = None,
         event_type: Annotated[list[EventType] | None, Query(description="public / member_only, repeatable")] = None,
         industry_tag: Annotated[str | None, Query(max_length=32, description="Exact industry tag")] = None,
@@ -139,14 +185,15 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         """Filter by month / type / tag and group by date (calendar) or paginate (list)."""
         if page_size < 1 or page_size > MAX_PAGE_SIZE:
             return _error(422, "page_size_out_of_range", f"page_size must be between 1 and {MAX_PAGE_SIZE}")
+        tenant_org, tenant_site = resolve_tenant(org_id, site_id, getattr(request.app.state, "tenant", None))
         chosen_month = resolve_month(month)
         types = [t.value for t in event_type] if event_type else None
 
         if view == "calendar":
             rows = service.query_all(
                 session,
-                org_id=org_id,
-                site_id=site_id,
+                org_id=tenant_org,
+                site_id=tenant_site,
                 month=chosen_month,
                 event_types=types,
                 industry_tag=industry_tag,
@@ -160,8 +207,8 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
 
         rows, total = service.query_events(
             session,
-            org_id=org_id,
-            site_id=site_id,
+            org_id=tenant_org,
+            site_id=tenant_site,
             month=chosen_month,
             event_types=types,
             industry_tag=industry_tag,

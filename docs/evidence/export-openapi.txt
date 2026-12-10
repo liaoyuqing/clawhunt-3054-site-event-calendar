@@ -1,5 +1,5 @@
 PS> python scripts/export_openapi.py
-wrote E:\AI接单\Clawhunt-5\delivery\work\3054\publish\docs\openapi.json (14775 bytes)
+wrote E:\AI接单\Clawhunt-5\delivery\work\3054\publish\docs\openapi.json (15543 bytes)
 
 EXIT=0
 
