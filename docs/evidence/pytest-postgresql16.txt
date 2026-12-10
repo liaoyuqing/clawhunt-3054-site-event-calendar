@@ -34,7 +34,7 @@ SKIPPED [1] tests\test_sqlite_constraints.py:88: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:97: SQLite-only constraint check
 SKIPPED [1] tests\test_sqlite_constraints.py:106: SQLite-only migration check
 SKIPPED [1] tests\test_time_format.py:79: PostgreSQL timestamptz always returns an aware datetime
-================== 79 passed, 7 skipped, 1 warning in 3.43s ===================
+================== 79 passed, 7 skipped, 1 warning in 3.11s ===================
 
 EXIT=0
 

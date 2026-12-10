@@ -1,16 +1,12 @@
-PS> python -m pytest -v tests/test_closed_door_404.py -p no:cacheprovider --tb=no -rs -o addopts=
+PS> python -m pytest -p no:cacheprovider -v tests/test_closed_door_404.py
 ============================= test session starts =============================
-platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-5\delivery\work\3054\.venv-fresh\Scripts\python.exe
+platform win32 -- Python 3.11.16, pytest-8.3.4, pluggy-1.7.0
 rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
 configfile: pytest.ini
 plugins: anyio-4.16.0
-collecting ... collected 5 items
+collected 5 items
 
-tests/test_closed_door_404.py::test_closed_door_row_can_be_stored PASSED [ 20%]
-tests/test_closed_door_404.py::test_closed_door_detail_is_404 PASSED     [ 40%]
-tests/test_closed_door_404.py::test_closed_door_absent_from_calendar_and_list PASSED [ 60%]
-tests/test_closed_door_404.py::test_closed_door_query_parameter_is_422 PASSED [ 80%]
-tests/test_closed_door_404.py::test_member_only_detail_is_200 PASSED     [100%]
+tests\test_closed_door_404.py .....                                      [100%]
 
 ============================== warnings summary ===============================
 ..\.venv-fresh\Lib\site-packages\starlette\testclient.py:40
@@ -18,7 +14,7 @@ tests/test_closed_door_404.py::test_member_only_detail_is_200 PASSED     [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 5 passed, 1 warning in 0.18s =========================
+======================== 5 passed, 1 warning in 0.24s =========================
 
 EXIT=0
 
