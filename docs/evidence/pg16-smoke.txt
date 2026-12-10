@@ -4,10 +4,14 @@ pgvector: ['plpgsql', 'vector']
 alembic head: ['20261210_0001']
 tables: ['alembic_version', 'site_event_view']
 enum types: ['site_event_capacity', 'site_event_type']
-calendar: 200 3 ['2026-12-08']
+calendar: 200 4 ['2026-12-08', '2026-12-09']
 calendar order: ['09:00', '14:00', '19:00']
 detail: 200 2026-12-08T09:00:00+08:00 2026-12-08T10:00:00+08:00 12 ended
 detail 404: 404
+event_type repeated: 200 4 ['member_only', 'public']
+event_type single: 200 ['会员专场']
+event_type comma: 422 invalid_parameter
+event_type space: 422 invalid_parameter
 month out of window: 422 {'error': {'code': 'month_out_of_range', 'message': 'month must be within the current month -6 to +12'}}
 page_size 31: 422 {'error': {'code': 'page_size_out_of_range', 'message': 'page_size must be between 1 and 30'}}
 old before: CapacityStatus.open

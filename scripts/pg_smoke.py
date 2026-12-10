@@ -64,7 +64,8 @@ def main() -> int:
     rows = [
         dict(event_id="evt-a", title="方向一", start=datetime(now.year, now.month, 8, 14, tzinfo=BEIJING), hours=2),
         dict(event_id="evt-b", title="方向二", start=datetime(now.year, now.month, 8, 9, tzinfo=BEIJING), hours=1),
-        dict(event_id="evt-c", title="方向三", start=datetime(now.year, now.month, 8, 19, tzinfo=BEIJING), hours=2),
+        dict(event_id="evt-c", title="方向三", start=datetime(now.year, now.month, 8, 19, tzinfo=BEIJING), hours=2), 
+        dict(event_id="evt-d", title="会员专场", start=datetime(now.year, now.month, 9, 10, tzinfo=BEIJING), hours=2, type="member_only"),
     ]
     with factory() as session:
         for item in rows:
@@ -73,7 +74,7 @@ def main() -> int:
                     id=uuid.uuid4(), org_id=org, site_id=site, created_at=now, updated_at=now,
                     synced_at=now, event_id=item["event_id"], title=item["title"],
                     start_at=item["start"], end_at=item["start"] + timedelta(hours=item["hours"]),
-                    venue_label="远山厅", event_type="public", summary="摘要", industry_tags=["ai"],
+                    venue_label="远山厅", event_type=item.get("type", "public"), summary="摘要", industry_tags=["ai"],
                     capacity_status="open", signup_note="小程序报名",
                     mini_program_code_url="https://cdn.example.test/qr/x.png", mini_program_path="/p",
                 )
@@ -90,6 +91,15 @@ def main() -> int:
         print("detail:", detail.status_code, detail.json()["start_at"], detail.json()["end_at"],
               len(detail.json()), detail.json()["capacity_status"])
         print("detail 404:", client.get(f"/api/site/events/{uuid.uuid4()}").status_code)
+        both = client.get("/api/site/events", params=[*params.items(), ("view", "list"), ("event_type", "public"), ("event_type", "member_only")])
+        only = client.get("/api/site/events", params=[*params.items(), ("view", "list"), ("event_type", "member_only")])
+        comma = client.get("/api/site/events", params=[*params.items(), ("event_type", "public,member_only")])
+        space = client.get("/api/site/events", params=[*params.items(), ("event_type", "public member_only")])
+        print("event_type repeated:", both.status_code, both.json()["page"]["total"],
+              sorted({i["event_type"] for i in both.json()["items"]}))
+        print("event_type single:", only.status_code, [i["title"] for i in only.json()["items"]])
+        print("event_type comma:", comma.status_code, comma.json()["error"]["code"])
+        print("event_type space:", space.status_code, space.json()["error"]["code"])
         bad_month = client.get("/api/site/events", params={**params, "month": "2001-01"})
         print("month out of window:", bad_month.status_code, bad_month.json())
         page31 = client.get("/api/site/events", params={**params, "view": "list", "page_size": 31})

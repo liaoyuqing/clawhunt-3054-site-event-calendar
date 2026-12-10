@@ -21,7 +21,7 @@ app/
   service.py  查询层：过滤、日历分组、分页、capacity_status 覆盖、按 id 取行
   main.py     FastAPI 应用工厂、两个路由、统一错误处理
 alembic/      迁移（upgrade 建表 + PG 原生枚举，downgrade 反向清理）
-tests/        pytest：月份窗口、日历视图、列表分页、详情、时间格式、服务规则、OpenAPI、迁移
+tests/        pytest：月份窗口、日历视图、列表分页、event_type 参数写法、详情、时间格式、服务规则、OpenAPI、迁移
 docs/openapi.json     导出的 OpenAPI 3.1 文档
 docs/evidence/*.txt   真实运行记录（命令 + 原始输出 + EXIT=）
 scripts/export_openapi.py 导出 openapi.json
@@ -44,7 +44,8 @@ python -m venv .venv
 | `SITE_EVENT_DATABASE_URL` | 读模型库连接串（PostgreSQL：`postgresql+psycopg://…`） |
 | `MINI_PROGRAM_LINK_BASE` | 小程序链接 base；不设则详情 `mini_program_link` 为 `null` |
 | `MINI_PROGRAM_LINK_PATH` | 默认 `/pages/events/detail?event_id={event_id}` |
-| `SITE_EVENT_TEST_DATABASE_URL` | 仅测试用；设置后 pytest 在 PostgreSQL 上跑（独立 schema，跑完即删） |
+| `SITE_EVENT_TEST_DATABASE_URL` | 仅测试用；设置后 pytest 在 PostgreSQL 上跑（每个测试进程一个独立 schema，跑完即删） |
+| `SITE_EVENT_TEST_SCHEMA` | 可选，固定测试 schema 名（默认 `site_event_test_<进程随机后缀>`，便于多人共用同一测试库并行跑） |
 
 ## 运行
 
@@ -62,7 +63,7 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 # SQLite 档（默认，无外部依赖）
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
-# PostgreSQL 16 档（同一套用例，测试自建 site_event_test schema）
+# PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -77,7 +78,8 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 
 - `month`：`YYYY-MM`，缺省为北京时间当月；可查范围是当月 −6 到 +12，越界返回 `422`（`month_out_of_range`），
   格式非法返回 `422`（`invalid_month_format`）。
-- `event_type`：可重复传参实现多选，未知值返回 `422`（`invalid_parameter`）。
+- `event_type`：**可重复传参**实现多选（`?event_type=public&event_type=member_only`，FastAPI 默认语义）；
+  逗号 / 空格分隔不被拆分，与未知枚举值一样返回 `422`（`invalid_parameter`）——刻意严格，不静默兼容。
 - `industry_tag`：对 JSON 数组做「引号内精确匹配」（`ai` 不会命中 `aiot`），大小写不敏感。
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；

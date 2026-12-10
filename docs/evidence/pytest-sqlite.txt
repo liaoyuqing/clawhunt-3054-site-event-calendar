@@ -5,15 +5,16 @@ rootdir: E:\AI接单\Clawhunt-5\delivery\work\3054\publish
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collected 65 items
+collected 69 items
 
-tests\test_calendar_view.py ......                                       [  9%]
-tests\test_event_detail.py ............                                  [ 27%]
-tests\test_list_view.py ...........                                      [ 44%]
-tests\test_migration.py ...                                              [ 49%]
-tests\test_month_window.py ....................                          [ 80%]
+tests\test_calendar_view.py ......                                       [  8%]
+tests\test_event_detail.py ............                                  [ 26%]
+tests\test_event_type_param.py ....                                      [ 31%]
+tests\test_list_view.py ...........                                      [ 47%]
+tests\test_migration.py ...                                              [ 52%]
+tests\test_month_window.py ....................                          [ 81%]
 tests\test_openapi.py ....                                               [ 86%]
-tests\test_service_rules.py ...                                          [ 90%]
+tests\test_service_rules.py ...                                          [ 91%]
 tests\test_time_format.py ......                                         [100%]
 
 ============================== warnings summary ===============================
@@ -22,7 +23,7 @@ tests\test_time_format.py ......                                         [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 65 passed, 1 warning in 35.70s ========================
+======================= 69 passed, 1 warning in 43.44s ========================
 
 EXIT=0
 

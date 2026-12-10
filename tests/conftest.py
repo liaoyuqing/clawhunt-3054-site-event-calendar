@@ -46,16 +46,24 @@ def engine():
             kwargs["connect_args"] = {"options": query["options"][0]}
     eng = create_engine(url, **kwargs)
     if eng.dialect.name == "postgresql":
-        # One dedicated schema per run keeps the shared test database clean.
+        # One schema per pytest process, so two test runs can share one database without
+        # dropping each other's tables half way through. The name is fixed when
+        # SITE_EVENT_TEST_SCHEMA is set; otherwise it is unique per process and removed at the end.
+        schema = os.environ.get("SITE_EVENT_TEST_SCHEMA") or (
+            "site_event_test_" + (os.environ.get("PYTEST_XDIST_WORKER") or uuid.uuid4().hex[:8])
+        )
         with eng.begin() as conn:
-            conn.execute(text("DROP SCHEMA IF EXISTS site_event_test CASCADE"))
-            conn.execute(text("CREATE SCHEMA site_event_test"))
+            conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+            conn.execute(text(f'CREATE SCHEMA "{schema}"'))
         scoped = dict(kwargs)
-        scoped["connect_args"] = {**kwargs.get("connect_args", {}), "options": "-csearch_path=site_event_test"}
+        scoped["connect_args"] = {**kwargs.get("connect_args", {}), "options": f"-csearch_path={schema}"}
         eng = create_engine(url.split("?")[0], **scoped)
     Base.metadata.create_all(eng)
     yield eng
     Base.metadata.drop_all(eng)
+    if eng.dialect.name == "postgresql" and not os.environ.get("SITE_EVENT_TEST_SCHEMA"):
+        with eng.begin() as conn:  # connect_args keeps the per-process search_path on this connection
+            conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
     eng.dispose()
 
 
