@@ -77,6 +77,7 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe scripts/capture_evidence.py
 
 # 离线复现（正文附同一份脚本）：在仓库根目录存为 repro.py 后运行，打印 REPRO_ITEMS 2 / REPRO_OK
+# 脚本把库建在 tempfile.mkdtemp() 的临时目录，finally 里 dispose + rmtree，退出后工作目录不留 .db
 .venv\Scripts\python.exe repro.py
 ```
 

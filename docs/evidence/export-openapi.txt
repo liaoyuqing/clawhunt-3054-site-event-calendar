@@ -1,5 +1,3 @@
-PS> python scripts/export_openapi.py
+﻿CMD: python scripts/export_openapi.py
 wrote E:\AI接单\Clawhunt-5\delivery\work\3054\publish\docs\openapi.json (15295 bytes)
-
 EXIT=0
-
