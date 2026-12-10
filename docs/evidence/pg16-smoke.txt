@@ -2,12 +2,13 @@ PS> python scripts/pg_smoke.py
 server version: 16.2
 pgvector: ['plpgsql']
 alembic head: ['20261210_0001']
-tables: ['site_event_view', 'alembic_version']
+tables: ['alembic_version', 'site_event_view']
 enum types: ['site_event_capacity', 'site_event_type']
 calendar: 200 4 ['2026-12-08', '2026-12-09']
 calendar order: ['09:00', '14:00', '19:00']
 detail: 200 2026-12-08T09:00:00+08:00 2026-12-08T10:00:00+08:00 12 ended
 detail 404: 404
+no-tenant read denied: 200 0 2026-12
 event_type repeated: 200 4 ['member_only', 'public']
 event_type single: 200 ['会员专场']
 event_type comma: 200 4 ['member_only', 'public']

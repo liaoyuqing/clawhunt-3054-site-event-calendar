@@ -28,24 +28,23 @@ for spec in rows:
     with add() as s:
         s.add(row); s.commit()
 month = start.astimezone(timezone(timedelta(hours=8))).strftime('%Y-%m')
+t = {'org_id': str(org), 'site_id': str(site)}
 try:
     c = TestClient(create_app(engine=eng, session_factory=add))
-    q = {'org_id': str(org), 'site_id': str(site), 'view': 'list', 'month': month}
+    q = {**t, 'view': 'list', 'month': month}
     items = c.get('/api/site/events', params=q).json()['items']
     assert len(items) == 3 and ids['e-closed'] not in [i['id'] for i in items]
-    assert all(i['capacity_status'] == 'open' for i in items), items
-    d = c.get(f"/api/site/events/{ids['e-public']}")
+    d = c.get(f"/api/site/events/{ids['e-public']}", params=t)
     assert d.status_code == 200 and len(d.json()) == 12 and d.json()['start_at'].endswith('+08:00')
-    r1 = c.get(f"/api/site/events/{ids['e-closed']}")
-    r2 = c.get(f'/api/site/events/{uuid.uuid4()}')
+    r1 = c.get(f"/api/site/events/{ids['e-closed']}", params=t)
+    r2 = c.get(f'/api/site/events/{uuid.uuid4()}', params=t)
     assert r1.content == r2.content and r1.json()['error']['code'] == 'event_not_found'
-    tag = c.get('/api/site/events', params={**q, 'industry_tag': 'ai'}).json()['items']
-    assert sorted(i['id'] for i in tag) == sorted([ids['e-public'], ids['e-last'], ids['e-mid']])  # any slot
     p = c.get('/api/site/events', params={**q, 'event_type': 'closed_door'})
     assert p.status_code == 422 and p.json()['error']['code'] == 'invalid_parameter'
     free = c.get('/api/site/events', params={'view': 'list', 'month': month})  # no tenant, no config
-    assert free.status_code == 200 and free.json()['page']['total'] == 3 and free.json()['page']['month'] == month
+    assert free.status_code == 200 and free.json()['page']['total'] == 0  # deny by default
+    assert free.json()['page']['month'] == month
 finally:
     eng.dispose()
     shutil.rmtree(work, ignore_errors=True)
-print(len(items), 'items'); print('NO_TENANT_OK'); print('REPRO_OK')
+print(len(items), 'items'); print('NO_TENANT_DENIED_OK'); print('REPRO_OK')

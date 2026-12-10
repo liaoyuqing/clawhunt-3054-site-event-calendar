@@ -28,6 +28,16 @@ def mini_program_link_path() -> str:
     return os.environ.get("MINI_PROGRAM_LINK_PATH", "/pages/events/detail?event_id={event_id}").strip()
 
 
+def single_tenant_reads() -> bool:
+    """Whether reads may ignore the tenant when the deployment pins none.
+
+    Default false: a deployment that configures no tenant serves nothing (empty pages, 404 details)
+    instead of exposing every tenant's rows. Single-tenant installs opt in with
+    SITE_SINGLE_TENANT_READS=true and then read without a tenant filter.
+    """
+    return os.environ.get("SITE_SINGLE_TENANT_READS", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def configured_tenant() -> tuple[str | None, str | None]:
     """Tenant this deployment serves: (org_id, site_id) from SITE_ORG_ID / SITE_SITE_ID.
 

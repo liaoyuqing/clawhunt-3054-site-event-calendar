@@ -139,9 +139,10 @@ def client(engine, session_factory, db):
 def make_client(engine, session_factory, db):
     """Build an extra client for a specific deployment configuration (env-style tenant tuple)."""
 
-    def _make(tenant):
+    def _make(tenant, single_tenant_reads: bool = False):
         app = create_app(engine=engine, session_factory=session_factory)
         app.state.tenant = tenant
+        app.state.single_tenant_reads = single_tenant_reads
         return TestClient(app)
 
     return _make

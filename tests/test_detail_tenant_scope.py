@@ -39,13 +39,16 @@ def test_explicit_foreign_tenant_parameter_is_404(client, seed):
     assert resp.json() == _missing_body()
 
 
-def test_tenant_parameter_is_required_when_the_deployment_has_none(make_client, seed):
+def test_detail_without_configuration_is_404_unless_opted_in(make_client, seed):
+    """No deployment tenant and no query tenant: 404 by default, readable only with the opt-in."""
     row = seed(day=6, title="无配置站点")
     without = make_client(("", ""))
-    assert without.get(DETAIL.format(row.id)).status_code == 200
+    assert without.get(DETAIL.format(row.id)).status_code == 404
     partial = without.get(DETAIL.format(row.id), params={"org_id": str(ORG)})
     assert partial.status_code == 422
     assert partial.json()["error"]["code"] == "invalid_parameter"
+    opted_in = make_client(("", ""), single_tenant_reads=True)
+    assert opted_in.get(DETAIL.format(row.id)).status_code == 200
 
 
 def test_closed_door_and_random_ids_share_one_body(client, seed, db):

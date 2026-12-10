@@ -46,6 +46,7 @@ python -m venv .venv
 | `SITE_EVENT_DATABASE_URL` | 读模型库连接串（PostgreSQL：`postgresql+psycopg://…`） |
 | `SITE_ORG_ID` | 本部署所属组织的 UUID；请求不带 `org_id` 时用它，带了但不一致返回 403 |
 | `SITE_SITE_ID` | 本部署所属站点的 UUID；请求不带 `site_id` 时用它，带了但不一致返回 403 |
+| `SITE_SINGLE_TENANT_READS` | 默认 `false`：既没配置租户、请求也没带参数时**拒绝读取**（列表/日历 200 但空结果，详情 404）。单租户部署显式设为 `true` 后才不加租户过滤 |
 | `MINI_PROGRAM_LINK_BASE` | 小程序链接 base；不设则详情 `mini_program_link` 为 `null` |
 | `MINI_PROGRAM_LINK_PATH` | 默认 `/pages/events/detail?event_id={event_id}` |
 | `SITE_EVENT_TEST_DATABASE_URL` | 仅测试用；设置后 pytest 在 PostgreSQL 上跑（每个测试进程一个独立 schema，跑完即删） |
@@ -64,9 +65,9 @@ $env:SITE_EVENT_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<d
 ## 测试
 
 ```powershell
-# SQLite 档（默认，无外部依赖）：104 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
+# SQLite 档（默认，无外部依赖）：105 passed, 1 skipped（UTC timestamptz 往返只能在 PG 验证）
 # PostgreSQL 16 档（同一套用例，每个测试进程自建一个 site_event_test_<随机后缀> schema，并发跑互不干扰）
-# 实测 98 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
+# 实测 99 passed, 7 skipped（SQLite 专属的 CHECK 约束用例在 PG 上跳过）
 $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 .venv\Scripts\python.exe -m pytest -p no:cacheprovider
 
@@ -88,12 +89,12 @@ $env:SITE_EVENT_TEST_DATABASE_URL="postgresql+psycopg://…"
 - `event_type`：重复参数（`?event_type=public&event_type=member_only`）与标准逗号写法（`?event_type=public,member_only`，元素前后空格会被去掉）等价，返回同一批行；空值（`?event_type=`、尾随逗号）、未知值（`foo`、`closed_door`）、空格分隔（`public member_only`）一律 `422 invalid_parameter`——未知筛选值不会被静默丢弃。
 - 租户范围：`org_id` / `site_id` 是**可选**的对照参数（不属于本单需求列出的筛选参数）。不带时用环境变量
   `SITE_ORG_ID` / `SITE_SITE_ID`；带了但不等于配置值返回 `403 tenant_mismatch`（防止跨租户枚举）；
-  两边都没有返回 `422 tenant_required`；**只带其中一个**返回 `422 invalid_parameter`（`org_id and site_id must be provided together`），不会拿配置去补另一半。查询始终同时按 org_id + site_id 精确过滤。
+  两边都没有时**默认拒绝**（列表/日历 200 但 `items=[] total=0`、详情 404），只有显式 `SITE_SINGLE_TENANT_READS=true` 的单租户部署才不加租户过滤；**只带其中一个**返回 `422 invalid_parameter`（`org_id and site_id must be provided together`），不会拿配置去补另一半。查询始终同时按 org_id + site_id 精确过滤。
 - `industry_tag`：对 JSON 数组做「引号内精确匹配」，标签位于数组首位、中间、末位都命中（三条 LIKE 分别对应），`ai` 不会命中 `aiot`，大小写不敏感。
 - `view=calendar`：返回 `dates: {"YYYY-MM-DD": [摘要…]}`，同一天按开始时间升序，日期键为北京日期。
 - `view=list`：`page`（≥1）、`page_size`（1~30，默认 10）；超过 30 **直接 422** 而不是静默截断，避免调用方误以为拿到全量；
   日历视图不分页，返回整月。
-- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法 / 非本租户一律 `404`。详情同样接受可选 `org_id`/`site_id`：不带时按 `SITE_ORG_ID`/`SITE_SITE_ID` 过滤，带了但属于别的租户返回与「不存在」逐字节相同的 `404`（不泄露存在性），只带一个参数返回 `422`；部署未配置租户且请求未带参数时不做租户过滤（`tests/test_detail_tenant_scope.py` 五条用例）。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；`closed_door` 是闭门会，读模型与 PostgreSQL 原生枚举都接受它落库，但查询层对 `calendar` / `list` 一律追加 `event_type IN ('public','member_only')`，详情对 `closed_door` 行返回与「id 不存在」完全一致的 `404`，`event_type=closed_door` 作为查询参数是 `422`（`tests/test_closed_door_404.py` 五条用例从存储、列表、详情、参数四个面钉住）。
+- 详情：`id` 为读模型主键（UUID），不存在 / 已软删 / 格式非法 / 非本租户一律 `404`。详情同样接受可选 `org_id`/`site_id`：不带时按 `SITE_ORG_ID`/`SITE_SITE_ID` 过滤，带了但属于别的租户返回与「不存在」逐字节相同的 `404`（不泄露存在性），只带一个参数返回 `422`；部署未配置租户且请求未带参数时按 `SITE_SINGLE_TENANT_READS` 决定是 404（默认）还是不加过滤（`tests/test_detail_tenant_scope.py` 五条用例）。**闭门会与会员专享是两件事**：`member_only` 是站内可见的会员专享活动，列表与详情都正常返回（详情 200）；`closed_door` 是闭门会，读模型与 PostgreSQL 原生枚举都接受它落库，但查询层对 `calendar` / `list` 一律追加 `event_type IN ('public','member_only')`，详情对 `closed_door` 行返回与「id 不存在」完全一致的 `404`，`event_type=closed_door` 作为查询参数是 `422`（`tests/test_closed_door_404.py` 五条用例从存储、列表、详情、参数四个面钉住）。
 - `capacity_status`：`end_at` 已过的活动一律返回 `ended`（不信任同步列的旧值）。
 - 所有时间字段为带偏移的 ISO 8601，固定 `+08:00`。
 - 错误信封统一为 `{"error": {"code": ..., "message": ...}}`。

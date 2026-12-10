@@ -219,6 +219,7 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         description="Public read API over site_event_view (website module).",
     )
     app.state.tenant = config.configured_tenant()
+    app.state.single_tenant_reads = config.single_tenant_reads()
     app.state.engine = engine or make_engine()
     app.state.session_factory = session_factory or make_session_factory(app.state.engine)
 
@@ -266,11 +267,19 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
         """Filter by month / type / tag and group by date (calendar) or paginate (list)."""
         if page_size < 1 or page_size > MAX_PAGE_SIZE:
             return _error(422, "page_size_out_of_range", f"page_size must be between 1 and {MAX_PAGE_SIZE}")
-        # No tenant parameter and no deployment tenant means single-tenant mode: no tenant filter.
         tenant = resolve_tenant_optional(org_id, site_id, getattr(request.app.state, "tenant", None))
-        tenant_org, tenant_site = tenant or (None, None)
         chosen_month = resolve_month(month)
         types = _event_types(event_type) or None
+        # Neither configured nor requested: deny by default. Only a deployment that explicitly opts in
+        # (SITE_SINGLE_TENANT_READS=true) may read rows without a tenant filter.
+        if tenant is None and not getattr(request.app.state, "single_tenant_reads", False):
+            if view == "calendar":
+                return CalendarOut(month=chosen_month, total=0, dates={})
+            return ListOut(
+                items=[],
+                page=PageMeta(month=chosen_month, page=page, page_size=page_size, total=0, total_pages=0),
+            )
+        tenant_org, tenant_site = tenant or (None, None)
 
         if view == "calendar":
             rows = service.query_all(
@@ -329,6 +338,8 @@ def create_app(engine=None, session_factory=None) -> FastAPI:
     ) -> EventDetailOut:
         """Return the 11 detail fields; unknown, foreign or closed-door rows all answer the same 404."""
         tenant = detail_tenant(org_id, site_id, getattr(request.app.state, "tenant", None))
+        if tenant is None and not getattr(request.app.state, "single_tenant_reads", False):
+            return _error(404, "event_not_found", "event not found")
         row = service.get_event(session, event_pk, *(tenant or (None, None)))
         # A stored closed-door row is not addressable on the site: same 404 body as a missing id,
         # so the endpoint never reveals that the row exists.

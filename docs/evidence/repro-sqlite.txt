@@ -1,6 +1,6 @@
 PS> python repro.py
 3 items
-NO_TENANT_OK
+NO_TENANT_DENIED_OK
 REPRO_OK
 
 EXIT=0

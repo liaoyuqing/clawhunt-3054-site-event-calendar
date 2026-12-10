@@ -3,7 +3,7 @@
 Contract (see `app/main.py` resolve_tenant / resolve_tenant_optional):
   * no org_id/site_id query parameter  -> use the configured tenant (SITE_ORG_ID / SITE_SITE_ID)
   * parameter present but different    -> 403 tenant_mismatch, never a cross-tenant read
-  * no parameter and no configuration  -> single-tenant mode, no tenant filter (200)
+  * no parameter and no configuration  -> 200 with an empty page, unless SITE_SINGLE_TENANT_READS=true
 """
 
 from __future__ import annotations
@@ -39,12 +39,17 @@ def test_tenant_mismatch_is_403(client, seed):
     assert other_site.json()["error"]["code"] == "tenant_mismatch"
 
 
-def test_missing_tenant_configuration_is_single_tenant_mode(make_client, seed):
-    """Nothing configured and nothing requested: single-tenant mode, so no tenant filter and a 200."""
+def test_missing_tenant_configuration_denies_reads_unless_opted_in(make_client, seed):
+    """Nothing configured and nothing requested: deny by default; SITE_SINGLE_TENANT_READS=true opts in."""
     seed(day=5, title="本租户活动")
     seed(day=5, hour=11, org_id=OTHER_ORG, site_id=OTHER_SITE, title="别的租户活动")
     with make_client((None, None)) as bare:
         resp = bare.get("/api/site/events", params={**month_only, "view": "list"})
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["items"] == []
+        assert resp.json()["page"]["total"] == 0
+    with make_client((None, None), single_tenant_reads=True) as opted_in:
+        resp = opted_in.get("/api/site/events", params={**month_only, "view": "list"})
         assert resp.status_code == 200, resp.text
         assert [item["title"] for item in resp.json()["items"]] == ["本租户活动", "别的租户活动"]
 

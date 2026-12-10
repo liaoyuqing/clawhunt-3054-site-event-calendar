@@ -94,10 +94,12 @@ def main() -> int:
         print("calendar:", cal.status_code, cal.json()["total"], list(cal.json()["dates"]))
         print("calendar order:", [i["start_at"][11:16] for i in next(iter(cal.json()["dates"].values()))])
         first = next(iter(cal.json()["dates"].values()))[0]
-        detail = client.get(f"/api/site/events/{first['id']}")
+        detail = client.get(f"/api/site/events/{first['id']}", params=params)
         print("detail:", detail.status_code, detail.json()["start_at"], detail.json()["end_at"],
               len(detail.json()), detail.json()["capacity_status"])
-        print("detail 404:", client.get(f"/api/site/events/{uuid.uuid4()}").status_code)
+        print("detail 404:", client.get(f"/api/site/events/{uuid.uuid4()}", params=params).status_code)
+        bare = client.get("/api/site/events", params={"view": "list", "month": month})
+        print("no-tenant read denied:", bare.status_code, bare.json()["page"]["total"], bare.json()["page"]["month"])
         both = client.get("/api/site/events", params=[*params.items(), ("view", "list"), ("event_type", "public"), ("event_type", "member_only")])
         only = client.get("/api/site/events", params=[*params.items(), ("view", "list"), ("event_type", "member_only")])
         comma = client.get("/api/site/events", params=[*params.items(), ("event_type", "public,member_only")])
@@ -125,7 +127,7 @@ def main() -> int:
         with factory() as session:
             closed = session.query(SiteEventView).filter(SiteEventView.event_id == "evt-x").one()
             closed_id = str(closed.id)
-        closed_detail = client.get(f"/api/site/events/{closed_id}")
+        closed_detail = client.get(f"/api/site/events/{closed_id}", params=params)
         listed_all = client.get("/api/site/events", params=[*params.items(), ("view", "list"), ("page_size", 30)]).json()
         print("closed_door detail:", closed_detail.status_code, closed_detail.json()["error"]["code"])
         print("closed_door listed:", closed_id in [i["id"] for i in listed_all["items"]], "total:", listed_all["page"]["total"])
@@ -142,7 +144,7 @@ def main() -> int:
             session.execute(text("UPDATE site_event_view SET end_at = :e WHERE id = :i"),
                             {"e": now - timedelta(hours=1), "i": old.id})
             session.commit()
-        after = client.get(f"/api/site/events/{first['id']}")
+        after = client.get(f"/api/site/events/{first['id']}", params=params)
         print("ended override:", after.json()["capacity_status"])
 
     command.downgrade(cfg, "base")
