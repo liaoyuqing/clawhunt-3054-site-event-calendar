@@ -28,7 +28,7 @@ tests\test_time_format.py ...s..                                         [100%]
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
 SKIPPED [1] tests\test_time_format.py:63: SQLite stores naive datetimes; see test_naive_stored_values_are_read_as_beijing
-================== 92 passed, 1 skipped, 1 warning in 1.46s ===================
+================== 92 passed, 1 skipped, 1 warning in 1.80s ===================
 
 EXIT=0
 

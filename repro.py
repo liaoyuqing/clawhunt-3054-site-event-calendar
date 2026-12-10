@@ -15,12 +15,12 @@ Base.metadata.create_all(eng)
 add = sessionmaker(bind=eng, expire_on_commit=False)
 ids = {}
 for eid, kind, tags in (('e-public', 'public', ['ai']), ('e-last', 'public', ['biotech', 'ai']),
-                         ('e-middle', 'public', ['biotech', 'ai', 'iot']), ('e-member', 'member_only', ['aiot']),
+                         ('e-mid', 'public', ['biotech', 'ai', 'iot']), ('e-member', 'member_only', ['aiot']),
                          ('e-closed', 'closed_door', ['ai'])):
     row = SiteEventView(id=uuid.uuid4(), org_id=org, site_id=site, event_id=eid, title=eid, start_at=start,
         end_at=start + timedelta(hours=1), venue_label='hall',
         event_type=EventType(kind),  # enum member, not a bare string
-        industry_tags=tags,  # 'e-last': 'ai' is the last element
+        industry_tags=tags,  # 'ai' first, middle and last on different rows
         capacity_status='open',  # validate_strings=True matches the member value 'open'
         created_at=now, updated_at=now, synced_at=now)
     ids[eid] = str(row.id)
@@ -33,18 +33,17 @@ try:
     assert len(items) == 4 and ids['e-closed'] not in [i['id'] for i in items]
     assert all(i['capacity_status'] == 'open' for i in items), items
     comma = c.get('/api/site/events', params={**q, 'event_type': 'public,member_only'}).json()['items']
-    assert [i['id'] for i in comma] == [i['id'] for i in items]  # comma form == repeated form
+    assert [i['id'] for i in comma] == [i['id'] for i in items]  # comma form equals repeated form
     d = c.get(f"/api/site/events/{ids['e-public']}")
     assert d.status_code == 200 and len(d.json()) == 12 and d.json()['start_at'].endswith('+08:00')
     r1 = c.get(f"/api/site/events/{ids['e-closed']}")
     r2 = c.get(f'/api/site/events/{uuid.uuid4()}')
     assert r1.content == r2.content and r1.json()['error']['code'] == 'event_not_found'
     tag = c.get('/api/site/events', params={**q, 'industry_tag': 'ai'}).json()['items']
-    assert sorted(i['id'] for i in tag) == sorted([ids['e-public'], ids['e-last'], ids['e-middle']])  # every position
+    assert sorted(i['id'] for i in tag) == sorted([ids['e-public'], ids['e-last'], ids['e-mid']])  # any slot
     p = c.get('/api/site/events', params={**q, 'event_type': 'closed_door'})
     assert p.status_code == 422 and p.json()['error']['code'] == 'invalid_parameter'
 finally:
     eng.dispose()
     shutil.rmtree(work, ignore_errors=True)  # no database file survives the run
-print('REPRO_ITEMS', len(items))
-print('REPRO_OK')
+print(len(items), 'items'); print('REPRO_OK')

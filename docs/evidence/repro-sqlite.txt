@@ -1,5 +1,5 @@
 ﻿PS> python repro.py
-REPRO_ITEMS 4
+4 items
 REPRO_OK
 
 EXIT=0
